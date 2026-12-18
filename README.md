@@ -22,6 +22,17 @@ Rechner und iPhone im selben WLAN. Auf dem iPhone in Safari `http://<IP-des-Rech
 
 Achtung: Die Daten gehören zur Adresse. Wenn die App später unter einer anderen Adresse läuft, sind die Rezepte dort leer.
 
+## Veröffentlichen (GitHub Pages)
+
+Adresse nach dem Einrichten: `https://aozcorap.github.io/smacznego/`
+
+Einmalig einrichten:
+1. Branch `claude/festive-goodall-4hakvy` nach `main` mergen (der Workflow läuft nur auf `main`).
+2. Im Repo: Settings → Pages → Source: **GitHub Actions**.
+3. Tab Actions → „Deploy to GitHub Pages“ → Run workflow (oder einen neuen Push auf `main` abwarten).
+
+Danach baut und veröffentlicht jeder Push auf `main`, der `app/` ändert, die App neu. Das Repo ist öffentlich, damit ist auch der Code öffentlich. Rezepte sind es nicht: Sie liegen nur im Browser des jeweiligen Geräts.
+
 ## Testliste
 
 1. Plus-Button, Caption einfügen, „Aus Caption übernehmen“. Prüfen, ob Titel, Zutaten, Zubereitung und Tags stimmen.
@@ -53,6 +64,6 @@ Nicht geprüft: echtes iPhone und Safari.
 
 ## Noch offen
 
-- Hosting unter einer festen Adresse (HTTPS).
+- Pages einschalten und den ersten Deploy auslösen (siehe oben). Der Workflow ist noch nie gelaufen.
 - Eigenes Icon.
 - Native iOS-Variante (`src/lib/recipes.ts`, `images.ts`) ist weiter im Code, wird aber nicht gebraucht, wenn es bei Web bleibt.
