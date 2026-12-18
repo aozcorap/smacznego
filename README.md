@@ -33,23 +33,29 @@ Einmalig einrichten:
 
 Danach baut und veröffentlicht jeder Push auf `main`, der `app/` ändert, die App neu. Das Repo ist öffentlich, damit ist auch der Code öffentlich. Rezepte sind es nicht: Sie liegen nur im Browser des jeweiligen Geräts.
 
-## Instagram-Link an die App weiterleiten
+## Instagram-Post an die App weiterleiten (iPhone-Kurzbefehl)
 
-Die App öffnet sich mit ausgefülltem Link, wenn du sie so aufrufst:
+Der Kurzbefehl lädt die Instagram-Seite auf deinem iPhone, liest die Beschreibung aus und öffnet damit die App. Die App trägt Titel, Zutaten, Zubereitung, Kategorie und Tags selbst ein.
 
-`https://aozcorap.github.io/smacznego/?url=<Instagram-Link>`
+Aufbau in der App „Kurzbefehle“ (aus dem Gedächtnis beschrieben, **nicht auf einem Gerät geprüft**; die Namen der Aktionen können leicht abweichen):
 
-Optional mit Text: `…&text=<Beschreibung>`. Tracking-Teile wie `?igsh=…` werden entfernt.
+1. Neuer Kurzbefehl „Zu Smacznego“. Info-Symbol → „Im Share Sheet anzeigen“, akzeptierte Typen: nur **URLs**.
+2. **Inhalt von URL abrufen**: URL = Kurzbefehl-Eingabe, Methode GET.
+3. **Text abgleichen**: Muster `og:description" content="([^"]*)"`, Text = Inhalt von URL.
+4. **Gruppe aus übereinstimmendem Text abrufen**: Gruppe 1.
+5. **Base64 codieren**: Eingabe = Ergebnis aus Schritt 4, Zeilenumbrüche: keine.
+6. **Text**: `https://aozcorap.github.io/smacznego/?url=` + Variable „Kurzbefehl-Eingabe“ + `#t=` + Variable „Base64-codierter Text“.
+7. **URLs öffnen** mit dem Text aus Schritt 6.
 
-**iPhone-Kurzbefehl** (aus dem Gedächtnis beschrieben, nicht auf einem Gerät geprüft):
-1. App Kurzbefehle → „+“, Name „Zu Smacznego“.
-2. Info-Symbol → „Im Share Sheet anzeigen“, akzeptierte Typen: nur URLs.
-3. Aktion „Text“: `https://aozcorap.github.io/smacznego/?url=` und danach die Variable „Kurzbefehl-Eingabe“ einfügen.
-4. Aktion „URLs öffnen“ mit diesem Text.
+Nutzen: In Instagram Beitrag → Teilen → „Zu Smacznego“ (eventuell unter „Mehr“).
 
-In Instagram: Beitrag → Teilen → „Zu Smacznego“ (eventuell unter „Mehr“).
+Was die App mit dem Text macht: Sonderzeichen und Emojis entschlüsseln, den Vorspann („… Likes, … Kommentare – …“) entfernen, Abschnitte „Zutaten“ und „Zubereitung“ trennen, Kategorie und Ernährung (vegan, vegetarisch, Fleisch, Fisch) per Stichwort vorschlagen. Alles ist im Formular änderbar.
 
-**Grenze:** Instagram gibt beim Teilen nur den Link heraus, nicht den Text. Titel, Zutaten, Zubereitung, Kategorie und Tags entstehen erst, wenn du den Text des Posts in das Feld einfügst. Dann füllt die App alles automatisch aus. Kategorie (Frühstück, Hauptgericht, Suppe, Salat, Snack, Dessert, Gebäck, Getränk) und Ernährung (vegan, vegetarisch, Fleisch, Fisch) sind Stichwort-Vorschläge und änderbar.
+**Grenzen:**
+- Instagram bietet dafür keine offizielle Schnittstelle. Wenn Instagram den Abruf blockt oder die Seite umbaut, liefert Schritt 2–4 nichts. Dann öffnet sich die App nur mit dem Link, und du fügst den Text von Hand ein.
+- Nur öffentliche Posts. Gelesen wird nur die Beschreibung. Steht das Rezept im Video oder in den Kommentaren, kommt es nicht an.
+- Der Text aus der Vorschau kann gekürzt sein (nicht geprüft).
+- Test von Hand ohne Kurzbefehl: `…/smacznego/?url=<Link>` öffnen und den Text einfügen.
 
 ## Testliste
 
