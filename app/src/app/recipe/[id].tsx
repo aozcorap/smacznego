@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { deleteRecipe, getRecipe, Recipe } from '../../lib/recipes';
+import { confirmDelete } from '../../lib/dialog';
 
 export default function RecipeDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,19 +19,11 @@ export default function RecipeDetail() {
     return <Text style={styles.missing}>Rezept nicht gefunden.</Text>;
   }
 
-  const confirmDelete = () => {
-    Alert.alert('Rezept löschen?', recipe.title, [
-      { text: 'Abbrechen', style: 'cancel' },
-      {
-        text: 'Löschen',
-        style: 'destructive',
-        onPress: () => {
-          deleteRecipe(recipe.id);
-          router.back();
-        },
-      },
-    ]);
-  };
+  const askDelete = () =>
+    confirmDelete('Rezept löschen?', recipe.title, () => {
+      deleteRecipe(recipe.id);
+      router.back();
+    });
 
   const ingredients = recipe.ingredients.split('\n').filter(Boolean);
   const steps = recipe.steps.split('\n').filter(Boolean);
@@ -85,7 +78,7 @@ export default function RecipeDetail() {
         >
           <Text style={styles.buttonTextPrimary}>Bearbeiten</Text>
         </Pressable>
-        <Pressable style={[styles.button, styles.buttonDanger]} onPress={confirmDelete}>
+        <Pressable style={[styles.button, styles.buttonDanger]} onPress={askDelete}>
           <Text style={styles.buttonTextDanger}>Löschen</Text>
         </Pressable>
       </View>

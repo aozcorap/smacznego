@@ -1,52 +1,58 @@
 # Smacznego
 
-iOS-App (Expo / React Native), um Rezepte aus Instagram zu katalogisieren. Daten liegen lokal auf dem Handy (SQLite).
+Web-App (installierbar auf dem iPhone-Home-Bildschirm), um Rezepte aus Instagram zu katalogisieren. Gebaut mit Expo / React Native Web. Die Daten liegen im Browser des jeweiligen Geräts.
 
-## Auf dem iPhone testen
+## Lokal ausprobieren (Rechner)
 
-Voraussetzungen: Rechner mit Node.js (20 oder neuer), iPhone mit der App **Expo Go** (App Store), beide im selben WLAN.
+Voraussetzung: Node.js 20 oder neuer.
 
 ```bash
 git clone -b claude/festive-goodall-4hakvy https://github.com/aozcorap/smacznego.git
 cd smacznego/app
 npm install
-npx expo start
+npm run build:web
+npm run serve:web
 ```
 
-QR-Code mit der Kamera-App scannen, Expo Go öffnet die App.
+Dann `http://localhost:8081` im Browser öffnen. Zum Entwickeln mit Live-Reload: `npx expo start --web`.
 
-**Probleme**
+## Auf dem iPhone ausprobieren
 
-| Symptom | Lösung |
-| --- | --- |
-| Handy verbindet nicht | `npx expo start --tunnel` (WLAN blockt oft Verbindungen zwischen Geräten) |
-| Meldung „Project is incompatible with this version of Expo Go“ | Expo Go ist älter als SDK 58. App-Store-Update prüfen. Sonst melden, dann stellen wir das Projekt um. |
-| `npm install` meldet Versionskonflikt | `npm install --legacy-peer-deps` und melden |
-| Rotes Fehlerfenster in der App | Screenshot schicken |
+Rechner und iPhone im selben WLAN. Auf dem iPhone in Safari `http://<IP-des-Rechners>:8081` öffnen, dann Teilen → „Zum Home-Bildschirm“.
+
+Achtung: Die Daten gehören zur Adresse. Wenn die App später unter einer anderen Adresse läuft, sind die Rezepte dort leer.
 
 ## Testliste
 
-1. Plus-Button, Caption aus Instagram einfügen, „Aus Caption übernehmen“. Prüfen, ob Titel, Zutaten, Zubereitung und Tags stimmen.
-2. Felder korrigieren, Bild auswählen, speichern.
-3. Rezept erscheint in der Liste. Öffnen, Details prüfen, „Original-Post öffnen“ tippen.
-4. Suchen nach Titel, Zutat, Tag, auch mit Umlauten (zum Beispiel „äpfel“).
+1. Plus-Button, Caption einfügen, „Aus Caption übernehmen“. Prüfen, ob Titel, Zutaten, Zubereitung und Tags stimmen.
+2. Bild auswählen, speichern.
+3. Rezept in der Liste öffnen, „Original-Post öffnen“ prüfen.
+4. Suchen nach Titel, Zutat, Tag, auch mit Umlauten.
 5. Bearbeiten und Löschen.
-6. Expo Go komplett schließen und neu öffnen: Rezepte und Bilder müssen noch da sein.
-7. Tastatur: Beim Tippen in „Notizen“ darf das Feld nicht verdeckt werden.
+6. App vom Home-Bildschirm schließen und neu öffnen: Rezepte müssen noch da sein.
 
 ## Stand
 
-Funktioniert (Entwurf):
+Funktioniert:
 - Rezeptliste mit Suche (Titel, Zutat, Tag)
 - Anlegen, Bearbeiten, Löschen
 - Caption einfügen füllt Titel, Zutaten, Zubereitung und Tags vor (Heuristik, erwartet die Überschriften „Zutaten“ und „Zubereitung“/„Anleitung“)
 - Felder: Titel, Bild, Link, Portionen, Minuten, Zutaten, Schritte, Tags, Notizen
 
-Geprüft: Typecheck, iOS-Bundle, Datenbank-Logik (gegen SQLite in Node), Caption-Erkennung.
-Nicht geprüft: Lauf auf einem echten iPhone, Bildauswahl, Expo-Go-Kompatibilität.
+Geprüft: Typecheck, Web-Build, kompletter Ablauf im Browser (Chromium mit iPhone-Emulation: anlegen, Caption, Bild, Suche, Bearbeiten, Neuladen, Löschen), Datenbank-Logik der nativen Variante.
+Nicht geprüft: echtes iPhone und Safari.
+
+## Grenzen der Web-Version
+
+- Daten liegen nur im Browser dieses Geräts. Kein Abgleich zwischen Geräten. Jede Person in der Familie hat ihren eigenen Katalog.
+- Speicherplatz ca. 5 MB. Bilder werden deshalb auf 720 px verkleinert.
+- Safari kann Daten von Webseiten löschen, die lange nicht geöffnet wurden. Für Apps auf dem Home-Bildschirm gilt das nach Apples Regeln nicht (nicht auf einem Gerät geprüft). Darum die App sofort zum Home-Bildschirm hinzufügen.
+- Kein Start ohne Internet (Offline-Modus nicht gebaut).
+- Kein „Teilen“-Button von Instagram: iPhone-Web-Apps können das nach meinem Kenntnisstand nicht. Caption bleibt Kopieren und Einfügen.
+- Das App-Icon ist noch das Standard-Icon von Expo.
 
 ## Noch offen
 
-- Share-Extension (Instagram → Teilen → Smacznego). Instagram liefert dabei nur den Link, nicht die Caption. Braucht einen Development Build, läuft nicht in Expo Go.
-- Verteilung an die Familie: Apple-Developer-Account (99 USD/Jahr) und TestFlight, sonst läuft die App nach wenigen Tagen ab.
-- Bilder gelöschter Rezepte bleiben im App-Ordner liegen.
+- Hosting unter einer festen Adresse (HTTPS).
+- Eigenes Icon.
+- Native iOS-Variante (`src/lib/recipes.ts`, `images.ts`) ist weiter im Code, wird aber nicht gebraucht, wenn es bei Web bleibt.

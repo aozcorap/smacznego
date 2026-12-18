@@ -20,7 +20,13 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Smacznego",
+      "shortName": "Smacznego",
+      "themeColor": "#2e7d32",
+      "backgroundColor": "#ffffff"
     },
     "scheme": "smacznego",
     "plugins": [

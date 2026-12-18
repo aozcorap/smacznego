@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { getRecipe, insertRecipe, RecipeInput, updateRecipe } from '../../lib/recipes';
 import { parseCaption } from '../../lib/parseCaption';
 import { persistImage } from '../../lib/images';
+import { notify } from '../../lib/dialog';
 
 const emptyForm = (): RecipeInput => ({
   title: '',
@@ -48,15 +49,15 @@ export default function RecipeForm() {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
     if (result.canceled) return;
     try {
-      set('imageUri', persistImage(result.assets[0].uri));
+      set('imageUri', await persistImage(result.assets[0].uri));
     } catch {
-      Alert.alert('Bild konnte nicht gespeichert werden');
+      notify('Bild konnte nicht gespeichert werden');
     }
   };
 
   const save = () => {
     if (!form.title.trim()) {
-      Alert.alert('Titel fehlt', 'Bitte gib dem Rezept einen Titel.');
+      notify('Titel fehlt', 'Bitte gib dem Rezept einen Titel.');
       return;
     }
     const toNumber = (s: string) => {
@@ -69,10 +70,15 @@ export default function RecipeForm() {
       servings: toNumber(servingsText),
       minutes: toNumber(minutesText),
     };
-    if (editId) {
-      updateRecipe(editId, data);
-    } else {
-      insertRecipe(data);
+    try {
+      if (editId) {
+        updateRecipe(editId, data);
+      } else {
+        insertRecipe(data);
+      }
+    } catch {
+      notify('Speichern fehlgeschlagen', 'Der Speicher ist vermutlich voll. Entferne Bilder oder alte Rezepte.');
+      return;
     }
     router.back();
   };
