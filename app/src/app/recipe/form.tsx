@@ -1,48 +1,72 @@
-import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { getRecipe, insertRecipe, RecipeInput, updateRecipe } from '../../lib/recipes';
 import { parseCaption } from '../../lib/parseCaption';
+import { categorize, CATEGORIES, CATEGORY_EMOJI, cleanInstagramUrl } from '../../lib/categorize';
 import { persistImage } from '../../lib/images';
 import { notify } from '../../lib/dialog';
+import { Button, Card, Chip, Page } from '../../components/ui';
+import { colors, radius } from '../../theme';
 
 const emptyForm = (): RecipeInput => ({
-  title: '',
-  sourceUrl: '',
-  imageUri: '',
-  servings: null,
-  minutes: null,
-  ingredients: '',
-  steps: '',
-  tags: '',
-  notes: '',
+  title: '', sourceUrl: '', imageUri: '', category: '', servings: null, minutes: null,
+  ingredients: '', steps: '', tags: '', notes: '',
 });
 
+const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 export default function RecipeForm() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, url, text } = useLocalSearchParams<{ id?: string; url?: string; text?: string }>();
   const editId = id ? Number(id) : null;
 
   const [form, setForm] = useState<RecipeInput>(() => {
     const existing = editId ? getRecipe(editId) : null;
-    return existing ? { ...existing } : emptyForm();
+    if (existing) return { ...existing };
+    return { ...emptyForm(), sourceUrl: url ? cleanInstagramUrl(url) || url : '' };
   });
   const [servingsText, setServingsText] = useState(() => (form.servings ? String(form.servings) : ''));
   const [minutesText, setMinutesText] = useState(() => (form.minutes ? String(form.minutes) : ''));
   const [caption, setCaption] = useState('');
+  const [suggested, setSuggested] = useState(false);
 
   const set = <K extends keyof RecipeInput>(key: K, value: RecipeInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const applyCaption = () => {
-    const parsed = parseCaption(caption);
-    setForm((f) => ({
-      ...f,
-      title: parsed.title || f.title,
-      ingredients: parsed.ingredients || f.ingredients,
-      steps: parsed.steps || f.steps,
-      tags: parsed.tags || f.tags,
-    }));
+  const applyCaption = (raw: string) => {
+    const p = parseCaption(raw);
+    const ingredients = p.ingredients ?? '';
+    const steps = p.steps ?? '';
+    const s = categorize({ title: p.title ?? '', ingredients, steps, text: raw });
+    setForm((f) => {
+      const tags = Array.from(new Set([...(p.tags ? p.tags.split(', ') : []), ...(s.diet ? [s.diet] : [])]));
+      return {
+        ...f,
+        title: p.title || f.title,
+        ingredients: ingredients || f.ingredients,
+        steps: steps || f.steps,
+        category: s.category || f.category,
+        tags: tags.length ? tags.join(', ') : f.tags,
+      };
+    });
+    setSuggested(true);
+  };
+
+  // Caption, die per Weiterleitung mitkommt (…?text=…), direkt auswerten.
+  useEffect(() => {
+    if (!editId && text) {
+      setCaption(text);
+      applyCaption(text);
+    }
+    // nur beim Öffnen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onCaptionChange = (v: string) => {
+    const pasted = v.length - caption.length > 30; // großer Sprung = eingefügt
+    setCaption(v);
+    if (pasted) applyCaption(v);
   };
 
   const pickImage = async () => {
@@ -64,103 +88,111 @@ export default function RecipeForm() {
       const n = parseInt(s, 10);
       return Number.isFinite(n) ? n : null;
     };
-    const data: RecipeInput = {
-      ...form,
-      title: form.title.trim(),
-      servings: toNumber(servingsText),
-      minutes: toNumber(minutesText),
-    };
+    const data: RecipeInput = { ...form, title: form.title.trim(), servings: toNumber(servingsText), minutes: toNumber(minutesText) };
     try {
-      if (editId) {
-        updateRecipe(editId, data);
-      } else {
-        insertRecipe(data);
-      }
+      if (editId) updateRecipe(editId, data);
+      else insertRecipe(data);
     } catch {
       notify('Speichern fehlgeschlagen', 'Der Speicher ist vermutlich voll. Entferne Bilder oder alte Rezepte.');
       return;
     }
-    router.back();
+    goHome();
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      {!editId && (
-        <View style={styles.box}>
-          <Text style={styles.label}>Instagram-Caption einfügen</Text>
-          <TextInput
-            style={[styles.input, styles.multi]}
-            multiline
-            placeholder="Caption aus Instagram hier einfügen"
-            value={caption}
-            onChangeText={setCaption}
-          />
-          <Pressable style={styles.secondaryButton} onPress={applyCaption} disabled={!caption.trim()}>
-            <Text style={styles.secondaryText}>Aus Caption übernehmen</Text>
-          </Pressable>
+    <Page>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.h1}>{editId ? 'Rezept bearbeiten' : 'Neues Rezept'}</Text>
+
+        {!editId && (
+          <Card style={styles.card}>
+            <Text style={styles.label}>Instagram-Link</Text>
+            <TextInput
+              style={styles.input} value={form.sourceUrl} onChangeText={(v) => set('sourceUrl', v)}
+              placeholder="https://www.instagram.com/…" placeholderTextColor={colors.muted}
+              autoCapitalize="none" autoCorrect={false} keyboardType="url"
+            />
+            <Text style={[styles.label, { marginTop: 14 }]}>Text des Posts</Text>
+            <Text style={styles.hint}>
+              In Instagram die Beschreibung lange drücken → Kopieren, hier einfügen. Titel, Zutaten, Zubereitung,
+              Kategorie und Tags werden dann automatisch eingetragen.
+            </Text>
+            <TextInput
+              style={[styles.input, styles.multi]} multiline value={caption} onChangeText={onCaptionChange}
+              placeholder="Beschreibung hier einfügen" placeholderTextColor={colors.muted}
+            />
+            <View style={{ marginTop: 10 }}>
+              <Button title="Text auswerten" variant="secondary" onPress={() => applyCaption(caption)} disabled={!caption.trim()} />
+            </View>
+            {suggested && <Text style={styles.ok}>Vorschlag eingetragen. Unten prüfen und anpassen.</Text>}
+          </Card>
+        )}
+
+        <Card style={styles.card}>
+          <Text style={styles.label}>Titel *</Text>
+          <TextInput style={styles.input} value={form.title} onChangeText={(v) => set('title', v)} />
+
+          <Text style={[styles.label, { marginTop: 14 }]}>Kategorie</Text>
+          <View style={styles.chipRow}>
+            {CATEGORIES.map((c) => (
+              <Chip
+                key={c} label={`${CATEGORY_EMOJI[c]} ${c}`} active={form.category === c}
+                onPress={() => set('category', form.category === c ? '' : c)}
+              />
+            ))}
+          </View>
+
+          <View style={styles.row}>
+            <View style={styles.half}>
+              <Text style={styles.label}>Portionen</Text>
+              <TextInput style={styles.input} value={servingsText} onChangeText={setServingsText} keyboardType="number-pad" />
+            </View>
+            <View style={styles.half}>
+              <Text style={styles.label}>Minuten</Text>
+              <TextInput style={styles.input} value={minutesText} onChangeText={setMinutesText} keyboardType="number-pad" />
+            </View>
+          </View>
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.label}>Zutaten (eine pro Zeile)</Text>
+          <TextInput style={[styles.input, styles.multi]} multiline value={form.ingredients} onChangeText={(v) => set('ingredients', v)} />
+          <Text style={[styles.label, { marginTop: 14 }]}>Zubereitung (ein Schritt pro Zeile)</Text>
+          <TextInput style={[styles.input, styles.multi]} multiline value={form.steps} onChangeText={(v) => set('steps', v)} />
+          <Text style={[styles.label, { marginTop: 14 }]}>Tags (mit Komma getrennt)</Text>
+          <TextInput style={styles.input} value={form.tags} onChangeText={(v) => set('tags', v)} autoCapitalize="none" />
+          <Text style={[styles.label, { marginTop: 14 }]}>Notizen</Text>
+          <TextInput style={[styles.input, styles.multi]} multiline value={form.notes} onChangeText={(v) => set('notes', v)} />
+        </Card>
+
+        <Card style={styles.card}>
+          <Text style={styles.label}>Bild</Text>
+          {form.imageUri ? <Image source={{ uri: form.imageUri }} style={styles.preview} /> : null}
+          <Button title={form.imageUri ? 'Bild ändern' : 'Bild auswählen'} variant="secondary" onPress={pickImage} />
+        </Card>
+
+        <View style={{ marginTop: 8 }}>
+          <Button title="Speichern" onPress={save} />
         </View>
-      )}
-
-      <Text style={styles.label}>Titel *</Text>
-      <TextInput style={styles.input} value={form.title} onChangeText={(v) => set('title', v)} />
-
-      <Text style={styles.label}>Bild</Text>
-      {form.imageUri ? <Image source={{ uri: form.imageUri }} style={styles.preview} /> : null}
-      <Pressable style={styles.secondaryButton} onPress={pickImage}>
-        <Text style={styles.secondaryText}>{form.imageUri ? 'Bild ändern' : 'Bild auswählen'}</Text>
-      </Pressable>
-
-      <Text style={styles.label}>Link zum Original-Post</Text>
-      <TextInput
-        style={styles.input}
-        value={form.sourceUrl}
-        onChangeText={(v) => set('sourceUrl', v)}
-        autoCapitalize="none"
-        keyboardType="url"
-      />
-
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Text style={styles.label}>Portionen</Text>
-          <TextInput style={styles.input} value={servingsText} onChangeText={setServingsText} keyboardType="number-pad" />
-        </View>
-        <View style={styles.half}>
-          <Text style={styles.label}>Minuten</Text>
-          <TextInput style={styles.input} value={minutesText} onChangeText={setMinutesText} keyboardType="number-pad" />
-        </View>
-      </View>
-
-      <Text style={styles.label}>Zutaten (eine pro Zeile)</Text>
-      <TextInput style={[styles.input, styles.multi]} multiline value={form.ingredients} onChangeText={(v) => set('ingredients', v)} />
-
-      <Text style={styles.label}>Zubereitung (ein Schritt pro Zeile)</Text>
-      <TextInput style={[styles.input, styles.multi]} multiline value={form.steps} onChangeText={(v) => set('steps', v)} />
-
-      <Text style={styles.label}>Tags (komma-getrennt)</Text>
-      <TextInput style={styles.input} value={form.tags} onChangeText={(v) => set('tags', v)} autoCapitalize="none" />
-
-      <Text style={styles.label}>Notizen</Text>
-      <TextInput style={[styles.input, styles.multi]} multiline value={form.notes} onChangeText={(v) => set('notes', v)} />
-
-      <Pressable style={styles.saveButton} onPress={save}>
-        <Text style={styles.saveText}>Speichern</Text>
-      </Pressable>
-    </ScrollView>
+      </ScrollView>
+    </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fff' },
-  content: { padding: 16, paddingBottom: 48 },
-  box: { backgroundColor: '#f1f8f2', padding: 12, borderRadius: 10, marginBottom: 12 },
-  label: { fontSize: 14, fontWeight: '600', marginTop: 14, marginBottom: 6, color: '#333' },
-  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 10, fontSize: 16, backgroundColor: '#fff' },
-  multi: { minHeight: 90, textAlignVertical: 'top' },
-  row: { flexDirection: 'row', gap: 12 },
+  content: { padding: 20, paddingBottom: 64 },
+  h1: { fontSize: 28, fontWeight: '800', color: colors.ink, marginBottom: 16, letterSpacing: -0.3 },
+  card: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: '700', color: colors.ink, marginBottom: 6 },
+  hint: { fontSize: 13, color: colors.muted, marginBottom: 8, lineHeight: 18 },
+  ok: { fontSize: 13, color: colors.primary, marginTop: 10, fontWeight: '600' },
+  input: {
+    borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
+    fontSize: 16, color: colors.ink, backgroundColor: '#fff',
+  },
+  multi: { minHeight: 100, textAlignVertical: 'top' },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  row: { flexDirection: 'row', gap: 12, marginTop: 14 },
   half: { flex: 1 },
-  preview: { width: '100%', height: 180, borderRadius: 10, marginBottom: 8 },
-  secondaryButton: { marginTop: 8, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#2e7d32', alignItems: 'center' },
-  secondaryText: { color: '#2e7d32', fontWeight: '600' },
-  saveButton: { marginTop: 24, padding: 14, borderRadius: 8, backgroundColor: '#2e7d32', alignItems: 'center' },
-  saveText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  preview: { width: '100%', height: 180, borderRadius: radius.md, marginBottom: 10 },
 });

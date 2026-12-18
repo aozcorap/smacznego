@@ -1,68 +1,59 @@
-import { db } from './db';
-
 import type { Recipe, RecipeInput } from './types';
 
 export type { Recipe, RecipeInput };
 
-type Row = {
-  id: number;
-  title: string;
-  source_url: string;
-  image_uri: string;
-  servings: number | null;
-  minutes: number | null;
-  ingredients: string;
-  steps: string;
-  tags: string;
-  notes: string;
-  created_at: string;
-};
+// Speicherung im localStorage des Browsers (ca. 5 MB Platz).
+const KEY = 'smacznego.recipes.v1';
 
-const fromRow = (r: Row): Recipe => ({
-  id: r.id,
-  title: r.title,
-  sourceUrl: r.source_url,
-  imageUri: r.image_uri,
-  servings: r.servings,
-  minutes: r.minutes,
-  ingredients: r.ingredients,
-  steps: r.steps,
-  tags: r.tags,
-  notes: r.notes,
-  createdAt: r.created_at,
-});
+type Stored = { nextId: number; items: Recipe[] };
+
+function load(): Stored {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Stored;
+      // Ältere Einträge ohne Kategorie ergänzen.
+      parsed.items = parsed.items.map((r) => ({ ...r, category: r.category ?? '' }));
+      return parsed;
+    }
+  } catch {
+    // kaputte oder nicht lesbare Daten: mit leerem Katalog starten
+  }
+  return { nextId: 1, items: [] };
+}
+
+function save(s: Stored): void {
+  localStorage.setItem(KEY, JSON.stringify(s)); // wirft bei vollem Speicher
+}
 
 export function listRecipes(search = ''): Recipe[] {
-  const rows = db.getAllSync<Row>('SELECT * FROM recipes ORDER BY created_at DESC, id DESC');
-  const all = rows.map(fromRow);
+  const all = [...load().items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
   const q = search.trim().toLocaleLowerCase('de');
   if (!q) return all;
-  // Filter in JS, weil SQLite LIKE Umlaute (Ä/ä) nicht gleichsetzt.
-  return all.filter((r) => `${r.title}\n${r.ingredients}\n${r.tags}`.toLocaleLowerCase('de').includes(q));
+  return all.filter((r) => `${r.title}\n${r.ingredients}\n${r.tags}\n${r.category}`.toLocaleLowerCase('de').includes(q));
 }
 
 export function getRecipe(id: number): Recipe | null {
-  const row = db.getFirstSync<Row>('SELECT * FROM recipes WHERE id = ?', [id]);
-  return row ? fromRow(row) : null;
+  return load().items.find((r) => r.id === id) ?? null;
 }
 
 export function insertRecipe(i: RecipeInput): number {
-  const res = db.runSync(
-    `INSERT INTO recipes (title, source_url, image_uri, servings, minutes, ingredients, steps, tags, notes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [i.title, i.sourceUrl, i.imageUri, i.servings, i.minutes, i.ingredients, i.steps, i.tags, i.notes],
-  );
-  return res.lastInsertRowId;
+  const s = load();
+  const id = s.nextId;
+  s.items.push({ ...i, id, createdAt: new Date().toISOString() });
+  s.nextId = id + 1;
+  save(s);
+  return id;
 }
 
 export function updateRecipe(id: number, i: RecipeInput): void {
-  db.runSync(
-    `UPDATE recipes SET title = ?, source_url = ?, image_uri = ?, servings = ?, minutes = ?,
-     ingredients = ?, steps = ?, tags = ?, notes = ? WHERE id = ?`,
-    [i.title, i.sourceUrl, i.imageUri, i.servings, i.minutes, i.ingredients, i.steps, i.tags, i.notes, id],
-  );
+  const s = load();
+  s.items = s.items.map((r) => (r.id === id ? { ...r, ...i, id, createdAt: r.createdAt } : r));
+  save(s);
 }
 
 export function deleteRecipe(id: number): void {
-  db.runSync('DELETE FROM recipes WHERE id = ?', [id]);
+  const s = load();
+  s.items = s.items.filter((r) => r.id !== id);
+  save(s);
 }

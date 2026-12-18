@@ -29,7 +29,7 @@ export function parseCaption(text: string): Partial<RecipeInput> {
   const tags = Array.from(new Set((text.match(/#[\p{L}\d_]+/gu) ?? []).map((t) => t.slice(1))));
 
   return {
-    title: title.slice(0, 80),
+    title: title.replace(/^[^\p{L}\d]+/u, '').slice(0, 80),
     ingredients: ingredients.join('\n'),
     steps: steps.join('\n'),
     tags: tags.join(', '),
