@@ -4,11 +4,13 @@ import type { RecipeInput } from './recipes';
 // Ist bewusst simpel: Das Ergebnis wird im Formular angezeigt und kann korrigiert werden.
 export function parseCaption(text: string): Partial<RecipeInput> {
   const lines = text.split('\n').map((l) => l.trim());
+  // Für die Überschriften-Erkennung Emoji/Sonderzeichen am Zeilenanfang ignorieren ("🧅 Zutaten").
+  const bare = (l: string) => l.replace(/^[^\p{L}\d#]+/u, '');
 
-  const ingredientsHeader = lines.findIndex((l) => /^zutaten\b/i.test(l));
-  const stepsHeader = lines.findIndex((l, i) => i > ingredientsHeader && /^(zubereitung|anleitung|so geht)/i.test(l));
+  const ingredientsHeader = lines.findIndex((l) => /^zutaten\b/i.test(bare(l)));
+  const stepsHeader = lines.findIndex((l, i) => i > ingredientsHeader && /^(zubereitung|anleitung|so geht)/i.test(bare(l)));
 
-  const title = lines.find((l) => l.length > 0 && !/^(zutaten|zubereitung|anleitung)/i.test(l)) ?? '';
+  const title = lines.find((l) => l.length > 0 && !/^(zutaten|zubereitung|anleitung)/i.test(bare(l))) ?? '';
 
   const clean = (l: string) => l.replace(/^[-•*·✓▪◦]+\s*/u, '').replace(/^\d+[.)]\s+/, '').trim();
   const isHashtagLine = (l: string) => /^(#[\p{L}\d_]+\s*)+$/u.test(l);

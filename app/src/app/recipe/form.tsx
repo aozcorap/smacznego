@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { getRecipe, insertRecipe, RecipeInput, updateRecipe } from '../../lib/recipes';
 import { parseCaption } from '../../lib/parseCaption';
+import { persistImage } from '../../lib/images';
 
 const emptyForm = (): RecipeInput => ({
   title: '',
@@ -45,7 +46,12 @@ export default function RecipeForm() {
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
-    if (!result.canceled) set('imageUri', result.assets[0].uri);
+    if (result.canceled) return;
+    try {
+      set('imageUri', persistImage(result.assets[0].uri));
+    } catch {
+      Alert.alert('Bild konnte nicht gespeichert werden');
+    }
   };
 
   const save = () => {
@@ -72,7 +78,7 @@ export default function RecipeForm() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {!editId && (
         <View style={styles.box}>
           <Text style={styles.label}>Instagram-Caption einfügen</Text>

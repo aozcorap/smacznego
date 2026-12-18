@@ -43,14 +43,12 @@ const fromRow = (r: Row): Recipe => ({
 });
 
 export function listRecipes(search = ''): Recipe[] {
-  const q = `%${search.trim().toLowerCase()}%`;
-  const rows = db.getAllSync<Row>(
-    `SELECT * FROM recipes
-     WHERE lower(title) LIKE ? OR lower(ingredients) LIKE ? OR lower(tags) LIKE ?
-     ORDER BY created_at DESC, id DESC`,
-    [q, q, q],
-  );
-  return rows.map(fromRow);
+  const rows = db.getAllSync<Row>('SELECT * FROM recipes ORDER BY created_at DESC, id DESC');
+  const all = rows.map(fromRow);
+  const q = search.trim().toLocaleLowerCase('de');
+  if (!q) return all;
+  // Filter in JS, weil SQLite LIKE Umlaute (Ä/ä) nicht gleichsetzt.
+  return all.filter((r) => `${r.title}\n${r.ingredients}\n${r.tags}`.toLocaleLowerCase('de').includes(q));
 }
 
 export function getRecipe(id: number): Recipe | null {
