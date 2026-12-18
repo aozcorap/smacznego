@@ -3,14 +3,18 @@ import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, Vi
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { listRecipes, Recipe } from '../lib/recipes';
 import { CATEGORY_EMOJI, cleanInstagramUrl } from '../lib/categorize';
+import { readSharedTextFromHash } from '../lib/shared';
 import { Button, Chip, Page } from '../components/ui';
 import { colors, radius, shadow } from '../theme';
 
 export default function Home() {
   // Weiterleitung: …/smacznego/?url=<Instagram-Link>[&text=<Caption>] öffnet direkt das Formular.
   const { url, text } = useLocalSearchParams<{ url?: string; text?: string }>();
+  // Der Kurzbefehl hängt den Post-Text als Base64 hinter `#t=` an.
   useEffect(() => {
-    if (url || text) router.replace({ pathname: '/recipe/form', params: { url: url ?? '', text: text ?? '' } });
+    const shared = typeof window !== 'undefined' ? readSharedTextFromHash(window.location.hash) : '';
+    const t = shared || text || '';
+    if (url || t) router.replace({ pathname: '/recipe/form', params: { url: url ?? '', text: t } });
   }, [url, text]);
 
   const [items, setItems] = useState<Recipe[]>([]);

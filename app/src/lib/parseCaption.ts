@@ -2,7 +2,18 @@ import type { RecipeInput } from './recipes';
 
 // Heuristik für Instagram-Captions. Erkennt Abschnitte "Zutaten" und "Zubereitung"/"Anleitung".
 // Ist bewusst simpel: Das Ergebnis wird im Formular angezeigt und kann korrigiert werden.
-export function parseCaption(text: string): Partial<RecipeInput> {
+// Instagram liefert den Text über die Vorschau oft ohne Zeilenumbrüche. Dann Abschnitte wieder trennen.
+function unflatten(text: string): string {
+  if (text.includes('\n')) return text;
+  return text
+    .replace(/\s*(Zutaten|Zubereitung|Anleitung)\s*:?\s*/gi, '\n$1:\n')
+    .replace(/\s+(?=[-•*✓▪◦]\s)/gu, '\n')
+    .replace(/\s+(?=\d+[.)]\s+\S)/g, '\n')
+    .replace(/\s+((?:#[\p{L}\d_]+\s*)+)$/u, '\n$1');
+}
+
+export function parseCaption(input: string): Partial<RecipeInput> {
+  const text = unflatten(input);
   const lines = text.split('\n').map((l) => l.trim());
   // Für die Überschriften-Erkennung Emoji/Sonderzeichen am Zeilenanfang ignorieren ("🧅 Zutaten").
   const bare = (l: string) => l.replace(/^[^\p{L}\d#]+/u, '');

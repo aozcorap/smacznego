@@ -6,6 +6,7 @@ import { getRecipe, insertRecipe, RecipeInput, updateRecipe } from '../../lib/re
 import { parseCaption } from '../../lib/parseCaption';
 import { categorize, CATEGORIES, CATEGORY_EMOJI, cleanInstagramUrl } from '../../lib/categorize';
 import { persistImage } from '../../lib/images';
+import { cleanInstagramText } from '../../lib/shared';
 import { notify } from '../../lib/dialog';
 import { Button, Card, Chip, Page } from '../../components/ui';
 import { colors, radius } from '../../theme';
@@ -56,8 +57,9 @@ export default function RecipeForm() {
   // Caption, die per Weiterleitung mitkommt (…?text=…), direkt auswerten.
   useEffect(() => {
     if (!editId && text) {
-      setCaption(text);
-      applyCaption(text);
+      const t = cleanInstagramText(text);
+      setCaption(t);
+      applyCaption(t);
     }
     // nur beim Öffnen
     // eslint-disable-next-line react-hooks/exhaustive-deps
