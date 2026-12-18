@@ -33,29 +33,30 @@ Einmalig einrichten:
 
 Danach baut und veröffentlicht jeder Push auf `main`, der `app/` ändert, die App neu. Das Repo ist öffentlich, damit ist auch der Code öffentlich. Rezepte sind es nicht: Sie liegen nur im Browser des jeweiligen Geräts.
 
-## Instagram-Post an die App weiterleiten (iPhone-Kurzbefehl)
+## Link einfügen, Rest macht die App
 
-Der Kurzbefehl lädt die Instagram-Seite auf deinem iPhone, liest die Beschreibung aus und öffnet damit die App. Die App trägt Titel, Zutaten, Zubereitung, Kategorie und Tags selbst ein.
+Link in das Feld auf der Startseite einfügen (oder in Instagram „Link kopieren“ und in der App auf „Einfügen“ tippen). Die App fragt dann die Supabase-Funktion `ig-post` ab. Sie holt Beschreibung und Bild des öffentlichen Posts, die App trägt Titel, Zutaten, Zubereitung, Tags, Kategorie und Ernährungsform ein.
 
-Aufbau in der App „Kurzbefehle“ (aus dem Gedächtnis beschrieben, **nicht auf einem Gerät geprüft**; die Namen der Aktionen können leicht abweichen):
-
-1. Neuer Kurzbefehl „Zu Smacznego“. Info-Symbol → „Im Share Sheet anzeigen“, akzeptierte Typen: nur **URLs**.
-2. **Inhalt von URL abrufen**: URL = Kurzbefehl-Eingabe, Methode GET.
-3. **Text abgleichen**: Muster `og:description" content="([^"]*)"`, Text = Inhalt von URL.
-4. **Gruppe aus übereinstimmendem Text abrufen**: Gruppe 1.
-5. **Base64 codieren**: Eingabe = Ergebnis aus Schritt 4, Zeilenumbrüche: keine.
-6. **Text**: `https://aozcorap.github.io/smacznego/?url=` + Variable „Kurzbefehl-Eingabe“ + `#t=` + Variable „Base64-codierter Text“.
-7. **URLs öffnen** mit dem Text aus Schritt 6.
-
-Nutzen: In Instagram Beitrag → Teilen → „Zu Smacznego“ (eventuell unter „Mehr“).
-
-Was die App mit dem Text macht: Sonderzeichen und Emojis entschlüsseln, den Vorspann („… Likes, … Kommentare – …“) entfernen, Abschnitte „Zutaten“ und „Zubereitung“ trennen, Kategorie und Ernährung (vegan, vegetarisch, Fleisch, Fisch) per Stichwort vorschlagen. Alles ist im Formular änderbar.
+Die Funktion liegt in `supabase/functions/ig-post/` und läuft im Supabase-Projekt `brw-weihnachtsfeier` (eigenständig, ohne Tabellen). Die Adresse steht in `app/src/config.ts`.
 
 **Grenzen:**
-- Instagram bietet dafür keine offizielle Schnittstelle. Wenn Instagram den Abruf blockt oder die Seite umbaut, liefert Schritt 2–4 nichts. Dann öffnet sich die App nur mit dem Link, und du fügst den Text von Hand ein.
-- Nur öffentliche Posts. Gelesen wird nur die Beschreibung. Steht das Rezept im Video oder in den Kommentaren, kommt es nicht an.
-- Der Text aus der Vorschau kann gekürzt sein (nicht geprüft).
-- Test von Hand ohne Kurzbefehl: `…/smacznego/?url=<Link>` öffnen und den Text einfügen.
+- Inoffiziell. Instagram kann Abfragen von Servern jederzeit blockieren. Dann zeigt die App „Der Post konnte nicht geladen werden“, und du fügst den Text von Hand ein.
+- Nur öffentliche Posts. Gelesen wird die Beschreibung (og:description). Steht das Rezept im Video oder in den Kommentaren, kommt es nicht an.
+- Die Funktion ist öffentlich aufrufbar, nimmt aber nur Instagram-Beitragslinks an und antwortet nur der App-Adresse (CORS). Ein Missbrauch von außen ist damit nicht ausgeschlossen, aber wenig lohnend.
+- Teilen aus Instagram direkt in die App geht bei iPhone-Web-Apps nicht. „Link kopieren“ und „Einfügen“ ersetzt es.
+- Rechtlich eine Grauzone (Nutzungsbedingungen von Instagram).
+
+### Alternative: iPhone-Kurzbefehl
+
+Der Kurzbefehl lädt die Instagram-Seite auf deinem iPhone und öffnet die App mit dem Text: `…/smacznego/?url=<Link>#t=<Base64>`. Die App entschlüsselt den Text. Aufbau (aus dem Gedächtnis, nicht auf einem Gerät geprüft):
+
+1. Neuer Kurzbefehl „Zu Smacznego“, im Share Sheet anzeigen, nur URLs.
+2. **Inhalt von URL abrufen** (Kurzbefehl-Eingabe, GET).
+3. **Text abgleichen**: `og:description" content="([^"]*)"`.
+4. **Gruppe aus übereinstimmendem Text abrufen**: Gruppe 1.
+5. **Base64 codieren** (Zeilenumbrüche: keine).
+6. **Text**: `https://aozcorap.github.io/smacznego/?url=` + Kurzbefehl-Eingabe + `#t=` + Base64-Text.
+7. **URLs öffnen**.
 
 ## Testliste
 

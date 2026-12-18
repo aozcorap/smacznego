@@ -7,6 +7,7 @@ import { parseCaption } from '../../lib/parseCaption';
 import { categorize, CATEGORIES, CATEGORY_EMOJI, cleanInstagramUrl } from '../../lib/categorize';
 import { persistImage } from '../../lib/images';
 import { cleanInstagramText } from '../../lib/shared';
+import { fetchInstagramPost, instagramFetchEnabled } from '../../lib/instagram';
 import { notify } from '../../lib/dialog';
 import { Button, Card, Chip, Page } from '../../components/ui';
 import { colors, radius } from '../../theme';
@@ -31,6 +32,7 @@ export default function RecipeForm() {
   const [minutesText, setMinutesText] = useState(() => (form.minutes ? String(form.minutes) : ''));
   const [caption, setCaption] = useState('');
   const [suggested, setSuggested] = useState(false);
+  const [load, setLoad] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; message?: string }>({ state: 'idle' });
 
   const set = <K extends keyof RecipeInput>(key: K, value: RecipeInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -54,12 +56,36 @@ export default function RecipeForm() {
     setSuggested(true);
   };
 
-  // Caption, die per Weiterleitung mitkommt (…?text=…), direkt auswerten.
+  // Beschreibung und Bild des Posts über die Supabase-Funktion holen.
+  const loadPost = async (link: string) => {
+    setLoad({ state: 'loading' });
+    try {
+      const post = await fetchInstagramPost(link);
+      const t = cleanInstagramText(post.caption || post.title);
+      setCaption(t);
+      applyCaption(t);
+      if (post.imageDataUrl) {
+        try {
+          const img = await persistImage(post.imageDataUrl);
+          setForm((f) => (f.imageUri ? f : { ...f, imageUri: img }));
+        } catch {
+          // Bild ist optional
+        }
+      }
+      setLoad({ state: 'ok' });
+    } catch (e) {
+      setLoad({ state: 'error', message: e instanceof Error ? e.message : 'Unbekannter Fehler.' });
+    }
+  };
+
+  // Caption, die per Weiterleitung mitkommt (…?text=…), direkt auswerten. Sonst den Post laden.
   useEffect(() => {
     if (!editId && text) {
       const t = cleanInstagramText(text);
       setCaption(t);
       applyCaption(t);
+    } else if (!editId && form.sourceUrl && instagramFetchEnabled) {
+      loadPost(form.sourceUrl);
     }
     // nur beim Öffnen
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -114,6 +140,22 @@ export default function RecipeForm() {
               placeholder="https://www.instagram.com/…" placeholderTextColor={colors.muted}
               autoCapitalize="none" autoCorrect={false} keyboardType="url"
             />
+            {instagramFetchEnabled && (
+              <View style={{ marginTop: 10 }}>
+                <Button
+                  title={load.state === 'loading' ? 'Lade …' : 'Post laden'}
+                  variant="secondary"
+                  onPress={() => loadPost(form.sourceUrl)}
+                  disabled={!form.sourceUrl.trim() || load.state === 'loading'}
+                />
+              </View>
+            )}
+            {load.state === 'loading' && <Text style={styles.hint}>Hole den Post von Instagram …</Text>}
+            {load.state === 'error' && (
+              <Text style={styles.err}>
+                Der Post konnte nicht geladen werden: {load.message} Füge den Text unten von Hand ein.
+              </Text>
+            )}
             <Text style={[styles.label, { marginTop: 14 }]}>Text des Posts</Text>
             <Text style={styles.hint}>
               In Instagram die Beschreibung lange drücken → Kopieren, hier einfügen. Titel, Zutaten, Zubereitung,
@@ -187,6 +229,7 @@ const styles = StyleSheet.create({
   card: { marginBottom: 16 },
   label: { fontSize: 14, fontWeight: '700', color: colors.ink, marginBottom: 6 },
   hint: { fontSize: 13, color: colors.muted, marginBottom: 8, lineHeight: 18 },
+  err: { fontSize: 13, color: colors.danger, marginTop: 10, lineHeight: 18 },
   ok: { fontSize: 13, color: colors.primary, marginTop: 10, fontWeight: '600' },
   input: {
     borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
