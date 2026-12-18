@@ -31,7 +31,6 @@
     "scheme": "smacznego",
     "plugins": [
       "expo-router",
-      "expo-sqlite",
       "expo-image-picker"
     ],
     "experiments": {

@@ -33,24 +33,42 @@ Einmalig einrichten:
 
 Danach baut und veröffentlicht jeder Push auf `main`, der `app/` ändert, die App neu. Das Repo ist öffentlich, damit ist auch der Code öffentlich. Rezepte sind es nicht: Sie liegen nur im Browser des jeweiligen Geräts.
 
+## Instagram-Link an die App weiterleiten
+
+Die App öffnet sich mit ausgefülltem Link, wenn du sie so aufrufst:
+
+`https://aozcorap.github.io/smacznego/?url=<Instagram-Link>`
+
+Optional mit Text: `…&text=<Beschreibung>`. Tracking-Teile wie `?igsh=…` werden entfernt.
+
+**iPhone-Kurzbefehl** (aus dem Gedächtnis beschrieben, nicht auf einem Gerät geprüft):
+1. App Kurzbefehle → „+“, Name „Zu Smacznego“.
+2. Info-Symbol → „Im Share Sheet anzeigen“, akzeptierte Typen: nur URLs.
+3. Aktion „Text“: `https://aozcorap.github.io/smacznego/?url=` und danach die Variable „Kurzbefehl-Eingabe“ einfügen.
+4. Aktion „URLs öffnen“ mit diesem Text.
+
+In Instagram: Beitrag → Teilen → „Zu Smacznego“ (eventuell unter „Mehr“).
+
+**Grenze:** Instagram gibt beim Teilen nur den Link heraus, nicht den Text. Titel, Zutaten, Zubereitung, Kategorie und Tags entstehen erst, wenn du den Text des Posts in das Feld einfügst. Dann füllt die App alles automatisch aus. Kategorie (Frühstück, Hauptgericht, Suppe, Salat, Snack, Dessert, Gebäck, Getränk) und Ernährung (vegan, vegetarisch, Fleisch, Fisch) sind Stichwort-Vorschläge und änderbar.
+
 ## Testliste
 
-1. Plus-Button, Caption einfügen, „Aus Caption übernehmen“. Prüfen, ob Titel, Zutaten, Zubereitung und Tags stimmen.
-2. Bild auswählen, speichern.
-3. Rezept in der Liste öffnen, „Original-Post öffnen“ prüfen.
-4. Suchen nach Titel, Zutat, Tag, auch mit Umlauten.
-5. Bearbeiten und Löschen.
-6. App vom Home-Bildschirm schließen und neu öffnen: Rezepte müssen noch da sein.
+1. Link einfügen, „Hinzufügen“.
+2. Text des Posts einfügen: Felder und Kategorie werden gefüllt.
+3. Prüfen, anpassen, speichern.
+4. In der Liste nach Kategorie filtern und suchen.
+5. Rezept öffnen, bearbeiten, löschen.
+6. App schließen und neu öffnen: Rezepte sind noch da.
 
 ## Stand
 
 Funktioniert:
 - Rezeptliste mit Suche (Titel, Zutat, Tag)
 - Anlegen, Bearbeiten, Löschen
-- Caption einfügen füllt Titel, Zutaten, Zubereitung und Tags vor (Heuristik, erwartet die Überschriften „Zutaten“ und „Zubereitung“/„Anleitung“)
+- Text einfügen füllt Titel, Zutaten, Zubereitung, Kategorie und Tags (Heuristik, erwartet die Überschriften „Zutaten“ und „Zubereitung“/„Anleitung“)
 - Felder: Titel, Bild, Link, Portionen, Minuten, Zutaten, Schritte, Tags, Notizen
 
-Geprüft: Typecheck, Web-Build, kompletter Ablauf im Browser (Chromium mit iPhone-Emulation: anlegen, Caption, Bild, Suche, Bearbeiten, Neuladen, Löschen), Datenbank-Logik der nativen Variante.
+Geprüft: Typecheck, Web-Build, kompletter Ablauf im Browser (Chromium mit iPhone-Emulation: anlegen, Caption, Bild, Suche, Bearbeiten, Neuladen, Löschen), Kategorisierung.
 Nicht geprüft: echtes iPhone und Safari.
 
 ## Grenzen der Web-Version
@@ -66,4 +84,3 @@ Nicht geprüft: echtes iPhone und Safari.
 
 - Pages einschalten und den ersten Deploy auslösen (siehe oben). Der Workflow ist noch nie gelaufen.
 - Eigenes Icon.
-- Native iOS-Variante (`src/lib/recipes.ts`, `images.ts`) ist weiter im Code, wird aber nicht gebraucht, wenn es bei Web bleibt.

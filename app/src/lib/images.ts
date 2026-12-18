@@ -1,12 +1,15 @@
-import { Directory, File, Paths } from 'expo-file-system';
-
-// Der Bild-Picker liefert eine Datei im Cache, die iOS jederzeit löschen darf.
-// Deshalb kopieren wir das Bild in den Dokumente-Ordner der App.
+// Bild verkleinern und als Data-URL speichern (der Browser-Speicher ist knapp).
 export async function persistImage(sourceUri: string): Promise<string> {
-  const dir = new Directory(Paths.document, 'images');
-  dir.create({ idempotent: true });
-  const ext = sourceUri.split('.').pop()?.split('?')[0] || 'jpg';
-  const target = new File(dir, `${Date.now()}.${ext}`);
-  new File(sourceUri).copy(target);
-  return target.uri;
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const el = new window.Image();
+    el.onload = () => resolve(el);
+    el.onerror = () => reject(new Error('Bild konnte nicht geladen werden'));
+    el.src = sourceUri;
+  });
+  const scale = Math.min(1, 720 / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * scale);
+  canvas.height = Math.round(img.height * scale);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.7);
 }
