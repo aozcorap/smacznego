@@ -2,13 +2,11 @@ import type { Recipe } from './types';
 
 export const DIETS = ['vegan', 'vegetarisch', 'Fleisch', 'Fisch'] as const;
 export type SortKey = 'new' | 'old' | 'az' | 'za' | 'fast' | 'slow';
-export const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'new', label: 'Neueste zuerst' },
-  { key: 'old', label: 'Älteste zuerst' },
-  { key: 'az', label: 'A → Z' },
-  { key: 'za', label: 'Z → A' },
-  { key: 'fast', label: 'Schnellste zuerst' },
-  { key: 'slow', label: 'Langsamste zuerst' },
+// Drei Sortierarten, jede in zwei Richtungen. Zweiter Tipp auf die aktive Art dreht die Richtung um.
+export const SORT_GROUPS: { id: string; main: SortKey; reverse: SortKey; label: string; reverseLabel: string }[] = [
+  { id: 'date', main: 'new', reverse: 'old', label: 'Neueste', reverseLabel: 'Älteste' },
+  { id: 'time', main: 'fast', reverse: 'slow', label: 'Schnellste', reverseLabel: 'Langsamste' },
+  { id: 'name', main: 'az', reverse: 'za', label: 'A–Z', reverseLabel: 'Z–A' },
 ];
 
 // Kleinschreiben und Akzente entfernen: „apfel“ findet „Äpfel“, „ss“ findet „ß“.
