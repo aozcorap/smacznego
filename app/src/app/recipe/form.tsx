@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Image, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { getRecipe, insertRecipe, RecipeInput, updateRecipe } from '../../lib/recipes';
+import { getRecipe, insertRecipe, updateRecipe } from '../../lib/recipes';
+import type { RecipeInput } from '../../lib/types';
 import { parseCaption } from '../../lib/parseCaption';
-import { categorize, CATEGORIES, CATEGORY_EMOJI, cleanInstagramUrl } from '../../lib/categorize';
+import { categorize, CATEGORIES, CATEGORY_EMOJI, cleanInstagramUrl, extractTimes, styleOf } from '../../lib/categorize';
 import { persistImage } from '../../lib/images';
 import { cleanInstagramText } from '../../lib/shared';
 import { fetchInstagramPost, instagramFetchEnabled } from '../../lib/instagram';
 import { notify } from '../../lib/dialog';
-import { Button, Card, Chip, Page } from '../../components/ui';
-import { colors, radius } from '../../theme';
+import { goBack } from '../../lib/nav';
+import { Button, Card, Chip, IconButton, Page, SectionTitle } from '../../components/ui';
+import { T } from '../../components/T';
+import { colors, inputBase, radius } from '../../theme';
 
 const emptyForm = (): RecipeInput => ({
-  title: '', sourceUrl: '', imageUri: '', category: '', servings: null, minutes: null,
+  title: '', sourceUrl: '', imageUri: '', category: '', favorite: false, servings: null, minutes: null,
   ingredients: '', steps: '', tags: '', notes: '',
 });
-
-const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export default function RecipeForm() {
   const { id, url, text } = useLocalSearchParams<{ id?: string; url?: string; text?: string }>();
@@ -42,6 +43,7 @@ export default function RecipeForm() {
     const ingredients = p.ingredients ?? '';
     const steps = p.steps ?? '';
     const s = categorize({ title: p.title ?? '', ingredients, steps, text: raw });
+    const times = extractTimes(raw);
     setForm((f) => {
       const tags = Array.from(new Set([...(p.tags ? p.tags.split(', ') : []), ...(s.diet ? [s.diet] : [])]));
       return {
@@ -53,6 +55,8 @@ export default function RecipeForm() {
         tags: tags.length ? tags.join(', ') : f.tags,
       };
     });
+    if (times.minutes) setMinutesText((m) => m || String(times.minutes));
+    if (times.servings) setServingsText((v) => v || String(times.servings));
     setSuggested(true);
   };
 
@@ -78,7 +82,7 @@ export default function RecipeForm() {
     }
   };
 
-  // Caption, die per Weiterleitung mitkommt (…?text=…), direkt auswerten. Sonst den Post laden.
+  // Text, der per Weiterleitung mitkommt (…?text=…), direkt auswerten. Sonst den Post laden.
   useEffect(() => {
     if (!editId && text) {
       const t = cleanInstagramText(text);
@@ -124,17 +128,21 @@ export default function RecipeForm() {
       notify('Speichern fehlgeschlagen', 'Der Speicher ist vermutlich voll. Entferne Bilder oder alte Rezepte.');
       return;
     }
-    goHome();
+    goBack();
   };
 
   return (
     <Page>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.h1}>{editId ? 'Rezept bearbeiten' : 'Neues Rezept'}</Text>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <View style={styles.topBar}>
+          <IconButton icon="back" label="Zurück" onPress={goBack} />
+          <T display style={styles.h1}>{editId ? 'Rezept bearbeiten' : 'Neues Rezept'}</T>
+        </View>
 
         {!editId && (
           <Card style={styles.card}>
-            <Text style={styles.label}>Instagram-Link</Text>
+            <SectionTitle>Aus Instagram</SectionTitle>
+            <T style={styles.label}>Link zum Beitrag</T>
             <TextInput
               style={styles.input} value={form.sourceUrl} onChangeText={(v) => set('sourceUrl', v)}
               placeholder="https://www.instagram.com/…" placeholderTextColor={colors.muted}
@@ -150,17 +158,16 @@ export default function RecipeForm() {
                 />
               </View>
             )}
-            {load.state === 'loading' && <Text style={styles.hint}>Hole den Post von Instagram …</Text>}
+            {load.state === 'loading' && <T style={styles.hint}>Hole den Post von Instagram …</T>}
             {load.state === 'error' && (
-              <Text style={styles.err}>
+              <T style={styles.err}>
                 Der Post konnte nicht geladen werden: {load.message} Füge den Text unten von Hand ein.
-              </Text>
+              </T>
             )}
-            <Text style={[styles.label, { marginTop: 14 }]}>Text des Posts</Text>
-            <Text style={styles.hint}>
-              In Instagram die Beschreibung lange drücken → Kopieren, hier einfügen. Titel, Zutaten, Zubereitung,
-              Kategorie und Tags werden dann automatisch eingetragen.
-            </Text>
+            <T style={[styles.label, { marginTop: 16 }]}>Text des Posts</T>
+            <T style={styles.hint}>
+              Wird automatisch geladen. Klappt das nicht, kopiere die Beschreibung in Instagram und füge sie hier ein.
+            </T>
             <TextInput
               style={[styles.input, styles.multi]} multiline value={caption} onChangeText={onCaptionChange}
               placeholder="Beschreibung hier einfügen" placeholderTextColor={colors.muted}
@@ -168,19 +175,20 @@ export default function RecipeForm() {
             <View style={{ marginTop: 10 }}>
               <Button title="Text auswerten" variant="secondary" onPress={() => applyCaption(caption)} disabled={!caption.trim()} />
             </View>
-            {suggested && <Text style={styles.ok}>Vorschlag eingetragen. Unten prüfen und anpassen.</Text>}
+            {suggested && <T style={styles.ok}>Vorschlag eingetragen. Unten prüfen und anpassen.</T>}
           </Card>
         )}
 
         <Card style={styles.card}>
-          <Text style={styles.label}>Titel *</Text>
+          <SectionTitle>Rezept</SectionTitle>
+          <T style={styles.label}>Titel *</T>
           <TextInput style={styles.input} value={form.title} onChangeText={(v) => set('title', v)} />
 
-          <Text style={[styles.label, { marginTop: 14 }]}>Kategorie</Text>
+          <T style={[styles.label, { marginTop: 16 }]}>Kategorie</T>
           <View style={styles.chipRow}>
             {CATEGORIES.map((c) => (
               <Chip
-                key={c} label={`${CATEGORY_EMOJI[c]} ${c}`} active={form.category === c}
+                key={c} label={`${CATEGORY_EMOJI[c]} ${c}`} dot={styleOf(c).strong} active={form.category === c}
                 onPress={() => set('category', form.category === c ? '' : c)}
               />
             ))}
@@ -188,34 +196,39 @@ export default function RecipeForm() {
 
           <View style={styles.row}>
             <View style={styles.half}>
-              <Text style={styles.label}>Portionen</Text>
+              <T style={styles.label}>Portionen</T>
               <TextInput style={styles.input} value={servingsText} onChangeText={setServingsText} keyboardType="number-pad" />
             </View>
             <View style={styles.half}>
-              <Text style={styles.label}>Minuten</Text>
+              <T style={styles.label}>Minuten</T>
               <TextInput style={styles.input} value={minutesText} onChangeText={setMinutesText} keyboardType="number-pad" />
             </View>
           </View>
         </Card>
 
         <Card style={styles.card}>
-          <Text style={styles.label}>Zutaten (eine pro Zeile)</Text>
+          <SectionTitle>Zutaten und Schritte</SectionTitle>
+          <T style={styles.label}>Zutaten (eine pro Zeile)</T>
           <TextInput style={[styles.input, styles.multi]} multiline value={form.ingredients} onChangeText={(v) => set('ingredients', v)} />
-          <Text style={[styles.label, { marginTop: 14 }]}>Zubereitung (ein Schritt pro Zeile)</Text>
+          <T style={[styles.label, { marginTop: 16 }]}>Zubereitung (ein Schritt pro Zeile)</T>
           <TextInput style={[styles.input, styles.multi]} multiline value={form.steps} onChangeText={(v) => set('steps', v)} />
-          <Text style={[styles.label, { marginTop: 14 }]}>Tags (mit Komma getrennt)</Text>
+        </Card>
+
+        <Card style={styles.card}>
+          <SectionTitle>Ordnung</SectionTitle>
+          <T style={styles.label}>Tags (mit Komma getrennt)</T>
           <TextInput style={styles.input} value={form.tags} onChangeText={(v) => set('tags', v)} autoCapitalize="none" />
-          <Text style={[styles.label, { marginTop: 14 }]}>Notizen</Text>
+          <T style={[styles.label, { marginTop: 16 }]}>Notizen</T>
           <TextInput style={[styles.input, styles.multi]} multiline value={form.notes} onChangeText={(v) => set('notes', v)} />
         </Card>
 
         <Card style={styles.card}>
-          <Text style={styles.label}>Bild</Text>
-          {form.imageUri ? <Image source={{ uri: form.imageUri }} style={styles.preview} /> : null}
+          <SectionTitle>Bild</SectionTitle>
+          {form.imageUri ? <Image source={{ uri: form.imageUri }} style={styles.preview} resizeMode="cover" /> : null}
           <Button title={form.imageUri ? 'Bild ändern' : 'Bild auswählen'} variant="secondary" onPress={pickImage} />
         </Card>
 
-        <View style={{ marginTop: 8 }}>
+        <View style={styles.saveWrap}>
           <Button title="Speichern" onPress={save} />
         </View>
       </ScrollView>
@@ -224,20 +237,22 @@ export default function RecipeForm() {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 64 },
-  h1: { fontSize: 28, fontWeight: '800', color: colors.ink, marginBottom: 16, letterSpacing: -0.3 },
+  content: { padding: 16, paddingBottom: 72 },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 16 },
+  h1: { fontSize: 26, fontWeight: '800', letterSpacing: -0.4 },
   card: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '700', color: colors.ink, marginBottom: 6 },
+  label: { fontSize: 14, fontWeight: '700', marginBottom: 6 },
   hint: { fontSize: 13, color: colors.muted, marginBottom: 8, lineHeight: 18 },
+  ok: { fontSize: 14, color: colors.basil, marginTop: 10, fontWeight: '700' },
   err: { fontSize: 13, color: colors.danger, marginTop: 10, lineHeight: 18 },
-  ok: { fontSize: 13, color: colors.primary, marginTop: 10, fontWeight: '600' },
   input: {
-    borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 16, color: colors.ink, backgroundColor: '#fff',
+    ...inputBase, borderWidth: 1.5, borderColor: colors.line, borderRadius: radius.md,
+    paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.bg,
   },
-  multi: { minHeight: 100, textAlignVertical: 'top' },
+  multi: { minHeight: 110, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  row: { flexDirection: 'row', gap: 12, marginTop: 14 },
+  row: { flexDirection: 'row', gap: 12, marginTop: 16 },
   half: { flex: 1 },
-  preview: { width: '100%', height: 180, borderRadius: radius.md, marginBottom: 10 },
+  preview: { width: '100%', height: 200, borderRadius: radius.md, marginBottom: 12 },
+  saveWrap: { marginTop: 4 },
 });

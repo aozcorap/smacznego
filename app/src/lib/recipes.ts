@@ -13,7 +13,7 @@ function load(): Stored {
     if (raw) {
       const parsed = JSON.parse(raw) as Stored;
       // Ältere Einträge ohne Kategorie ergänzen.
-      parsed.items = parsed.items.map((r) => ({ ...r, category: r.category ?? '' }));
+      parsed.items = parsed.items.map((r) => ({ ...r, category: r.category ?? '', favorite: r.favorite ?? false }));
       return parsed;
     }
   } catch {
@@ -26,11 +26,8 @@ function save(s: Stored): void {
   localStorage.setItem(KEY, JSON.stringify(s)); // wirft bei vollem Speicher
 }
 
-export function listRecipes(search = ''): Recipe[] {
-  const all = [...load().items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
-  const q = search.trim().toLocaleLowerCase('de');
-  if (!q) return all;
-  return all.filter((r) => `${r.title}\n${r.ingredients}\n${r.tags}\n${r.category}`.toLocaleLowerCase('de').includes(q));
+export function listRecipes(): Recipe[] {
+  return [...load().items].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
 }
 
 export function getRecipe(id: number): Recipe | null {
@@ -56,4 +53,16 @@ export function deleteRecipe(id: number): void {
   const s = load();
   s.items = s.items.filter((r) => r.id !== id);
   save(s);
+}
+
+export function toggleFavorite(id: number): boolean {
+  const s = load();
+  let now = false;
+  s.items = s.items.map((r) => {
+    if (r.id !== id) return r;
+    now = !r.favorite;
+    return { ...r, favorite: now };
+  });
+  save(s);
+  return now;
 }

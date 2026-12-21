@@ -25,8 +25,8 @@
       "favicon": "./assets/favicon.png",
       "name": "Smacznego",
       "shortName": "Smacznego",
-      "themeColor": "#2e7d32",
-      "backgroundColor": "#ffffff"
+      "themeColor": "#E5384F",
+      "backgroundColor": "#FFF7F4"
     },
     "scheme": "smacznego",
     "plugins": [

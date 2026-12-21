@@ -3,6 +3,7 @@ export type RecipeInput = {
   sourceUrl: string;
   imageUri: string;
   category: string; // Mahlzeit, z. B. "Dessert"
+  favorite: boolean;
   servings: number | null;
   minutes: number | null;
   ingredients: string; // eine Zeile pro Zutat
