@@ -178,13 +178,13 @@ export default function Home() {
               <T style={styles.count}>
                 {filtered.length} {filtered.length === 1 ? 'Rezept' : 'Rezepte'}
               </T>
-              <View style={styles.sortRow}>
-                {SORTS.map((s) => (
-                  <Pressable key={s.key} onPress={() => setSort(s.key)}>
-                    <T style={[styles.sortItem, sort === s.key && styles.sortActive]}>{s.label}</T>
-                  </Pressable>
-                ))}
-              </View>
+              <Pressable
+                onPress={() => setSort(SORTS[(SORTS.findIndex((x) => x.key === sort) + 1) % SORTS.length].key)}
+                accessibilityLabel="Sortierung wechseln"
+                style={styles.sortBtn}
+              >
+                <T style={styles.sortItem}>Sortiert: <T style={styles.sortActive}>{SORTS.find((x) => x.key === sort)?.label} ⇅</T></T>
+              </Pressable>
             </View>
           </View>
         )}
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   filters: { gap: 10, marginTop: 6 },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   count: { fontSize: 15, fontWeight: '700', color: colors.ink },
-  sortRow: { flexDirection: 'row', gap: 14 },
+  sortBtn: { paddingVertical: 6 },
   sortItem: { fontSize: 14, color: colors.muted, fontWeight: '600' },
   sortActive: { color: colors.primary, fontWeight: '800' },
   row: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 20, gap: GAP, marginTop: GAP },
