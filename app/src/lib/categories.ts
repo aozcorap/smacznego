@@ -1,4 +1,5 @@
 import { CATEGORIES } from './categorize';
+import { getUser, rpc } from './cloud';
 
 // Eigene Kategorien liegen wie die Rezepte im localStorage dieses Geräts.
 const KEY = 'smacznego.categories.v1';
@@ -28,5 +29,19 @@ export function addCategory(name: string): string {
   const existing = allCategories().find((c) => same(c, n));
   if (existing) return existing;
   localStorage.setItem(KEY, JSON.stringify([...customCategories(), n]));
+  const user = getUser();
+  if (user) rpc('smacznego_category_add', { n: user, c: n }).catch(() => {});
   return n;
+}
+
+// Eigene Kategorien mit Supabase abgleichen (Vereinigung beider Seiten).
+export async function syncCategories(): Promise<void> {
+  const user = getUser();
+  if (!user) return;
+  const remote = (await rpc<string[]>('smacznego_categories_list', { n: user })) ?? [];
+  const local = customCategories();
+  for (const c of local) if (!remote.some((r) => same(r, c))) await rpc('smacznego_category_add', { n: user, c });
+  const all = [...remote];
+  for (const c of local) if (!all.some((r) => same(r, c))) all.push(c);
+  localStorage.setItem(KEY, JSON.stringify(all));
 }
