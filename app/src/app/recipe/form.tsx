@@ -34,6 +34,7 @@ export default function RecipeForm() {
   const [minutesText, setMinutesText] = useState(() => (form.minutes ? String(form.minutes) : ''));
   const [caption, setCaption] = useState('');
   const [suggested, setSuggested] = useState(false);
+  const [pending, setPending] = useState<{ text: string; imageDataUrl?: string } | null>(null);
   const [categoryList, setCategoryList] = useState<string[]>(() => allCategories());
   const [newCat, setNewCat] = useState<string | null>(null);
   const [load, setLoad] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; message?: string }>({ state: 'idle' });
@@ -70,26 +71,47 @@ export default function RecipeForm() {
     setSuggested(true);
   };
 
+  // Text und Bild des Posts ins Formular übernehmen.
+  const applyPost = async (t: string, imageDataUrl?: string) => {
+    setCaption(t);
+    applyCaption(t);
+    if (imageDataUrl) {
+      try {
+        const img = await persistImage(imageDataUrl);
+        setForm((f) => (f.imageUri ? f : { ...f, imageUri: img }));
+      } catch {
+        // Bild ist optional
+      }
+    }
+  };
+
   // Beschreibung und Bild des Posts über die Supabase-Funktion holen.
+  // Steht darin weder eine Zutatenliste noch eine Zubereitung, erst nachfragen.
   const loadPost = async (link: string) => {
     setLoad({ state: 'loading' });
+    setPending(null);
     try {
       const post = await fetchInstagramPost(link);
       const t = cleanInstagramText(post.caption || post.title);
-      setCaption(t);
-      applyCaption(t);
-      if (post.imageDataUrl) {
-        try {
-          const img = await persistImage(post.imageDataUrl);
-          setForm((f) => (f.imageUri ? f : { ...f, imageUri: img }));
-        } catch {
-          // Bild ist optional
-        }
+      const parsed = parseCaption(t);
+      if (!parsed.ingredients && !parsed.steps) {
+        setPending({ text: t, imageDataUrl: post.imageDataUrl });
+        setLoad({ state: 'idle' });
+        return;
       }
+      await applyPost(t, post.imageDataUrl);
       setLoad({ state: 'ok' });
     } catch (e) {
       setLoad({ state: 'error', message: e instanceof Error ? e.message : 'Unbekannter Fehler.' });
     }
+  };
+
+  const confirmPending = async () => {
+    if (!pending) return;
+    const p = pending;
+    setPending(null);
+    await applyPost(p.text, p.imageDataUrl);
+    setLoad({ state: 'ok' });
   };
 
   // Text, der per Weiterleitung mitkommt (…?text=…), direkt auswerten. Sonst den Post laden.
@@ -148,6 +170,20 @@ export default function RecipeForm() {
           <IconButton icon="back" label="Zurück" onPress={goBack} />
           <T display style={styles.h1}>{editId ? 'Rezept bearbeiten' : 'Neues Rezept'}</T>
         </View>
+
+        {pending && (
+          <Card style={[styles.card, styles.warnCard]}>
+            <SectionTitle>Kein Rezept im Beitrag?</SectionTitle>
+            <T style={styles.warnText}>
+              In der Beschreibung dieses Beitrags steht keine Zutatenliste und keine Zubereitung. Möglicherweise steht das Rezept nur im Video oder in den Kommentaren.
+            </T>
+            <T style={[styles.warnText, { fontWeight: '800' }]}>Soll der Beitrag trotzdem geladen werden?</T>
+            <View style={styles.row}>
+              <View style={styles.half}><Button title="Nein" variant="secondary" onPress={goBack} /></View>
+              <View style={styles.half}><Button title="Ja, laden" onPress={confirmPending} /></View>
+            </View>
+          </Card>
+        )}
 
         {!editId && (
           <Card style={styles.card}>
@@ -270,6 +306,8 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, color: colors.muted, marginBottom: 8, lineHeight: 18 },
   ok: { fontSize: 14, color: colors.basil, marginTop: 10, fontWeight: '700' },
   err: { fontSize: 13, color: colors.danger, marginTop: 10, lineHeight: 18 },
+  warnCard: { backgroundColor: '#FFF4D6', borderWidth: 1, borderColor: '#F5D48A' },
+  warnText: { fontSize: 15, lineHeight: 22, color: colors.ink, marginBottom: 10 },
   input: {
     ...inputBase, borderWidth: 1.5, borderColor: colors.line, borderRadius: radius.md,
     paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.bg,
