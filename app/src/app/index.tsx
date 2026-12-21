@@ -5,7 +5,7 @@ import { listRecipes, toggleFavorite } from '../lib/recipes';
 import type { Recipe } from '../lib/types';
 import { cleanInstagramUrl, styleOf } from '../lib/categorize';
 import { readSharedTextFromHash } from '../lib/shared';
-import { DIETS, hasTag, matchesQuery, SORTS, SortKey, sortRecipes } from '../lib/search';
+import { DIETS, hasTag, matchesQuery, SORT_GROUPS, SortKey, sortRecipes } from '../lib/search';
 import { RecipeCard } from '../components/RecipeCard';
 import { Icon } from '../components/Icon';
 import { T } from '../components/T';
@@ -178,13 +178,23 @@ export default function Home() {
               <T style={styles.count}>
                 {filtered.length} {filtered.length === 1 ? 'Rezept' : 'Rezepte'}
               </T>
-              <Pressable
-                onPress={() => setSort(SORTS[(SORTS.findIndex((x) => x.key === sort) + 1) % SORTS.length].key)}
-                accessibilityLabel="Sortierung wechseln"
-                style={styles.sortBtn}
-              >
-                <T style={styles.sortItem}>Sortiert: <T style={styles.sortActive}>{SORTS.find((x) => x.key === sort)?.label} ⇅</T></T>
-              </Pressable>
+              <View style={styles.sortRow}>
+                {SORT_GROUPS.map((g) => {
+                  const rev = sort === g.reverse;
+                  const active = sort === g.main || rev;
+                  return (
+                    <Pressable
+                      key={g.id}
+                      onPress={() => setSort(active ? (rev ? g.main : g.reverse) : g.main)}
+                      accessibilityLabel={`Sortieren: ${g.label}`}
+                    >
+                      <T style={[styles.sortItem, active && styles.sortActive]}>
+                        {active ? `${rev ? g.reverseLabel : g.label} ${rev ? '↑' : '↓'}` : g.label}
+                      </T>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           </View>
         )}
@@ -266,7 +276,7 @@ const styles = StyleSheet.create({
   filters: { gap: 10, marginTop: 6 },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   count: { fontSize: 15, fontWeight: '700', color: colors.ink },
-  sortBtn: { paddingVertical: 6 },
+  sortRow: { flexDirection: 'row', gap: 14 },
   sortItem: { fontSize: 14, color: colors.muted, fontWeight: '600' },
   sortActive: { color: colors.primary, fontWeight: '800' },
   row: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: 20, gap: GAP, marginTop: GAP },
