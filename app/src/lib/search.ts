@@ -1,11 +1,14 @@
 import type { Recipe } from './types';
 
 export const DIETS = ['vegan', 'vegetarisch', 'Fleisch', 'Fisch'] as const;
-export type SortKey = 'new' | 'az' | 'fast';
+export type SortKey = 'new' | 'old' | 'az' | 'za' | 'fast' | 'slow';
 export const SORTS: { key: SortKey; label: string }[] = [
-  { key: 'new', label: 'Neueste' },
-  { key: 'az', label: 'A–Z' },
-  { key: 'fast', label: 'Schnellste' },
+  { key: 'new', label: 'Neueste zuerst' },
+  { key: 'old', label: 'Älteste zuerst' },
+  { key: 'az', label: 'A → Z' },
+  { key: 'za', label: 'Z → A' },
+  { key: 'fast', label: 'Schnellste zuerst' },
+  { key: 'slow', label: 'Langsamste zuerst' },
 ];
 
 // Kleinschreiben und Akzente entfernen: „apfel“ findet „Äpfel“, „ss“ findet „ß“.
@@ -23,9 +26,13 @@ export function matchesQuery(r: Recipe, query: string): boolean {
 
 export function sortRecipes(list: Recipe[], key: SortKey): Recipe[] {
   const copy = [...list];
+  const byDate = (a: Recipe, b: Recipe) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id;
   if (key === 'az') copy.sort((a, b) => a.title.localeCompare(b.title, 'de'));
-  else if (key === 'fast') copy.sort((a, b) => (a.minutes ?? 1e9) - (b.minutes ?? 1e9) || b.id - a.id);
-  else copy.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+  else if (key === 'za') copy.sort((a, b) => b.title.localeCompare(a.title, 'de'));
+  else if (key === 'fast') copy.sort((a, b) => (a.minutes ?? 1e9) - (b.minutes ?? 1e9) || byDate(a, b));
+  else if (key === 'slow') copy.sort((a, b) => (b.minutes ?? -1) - (a.minutes ?? -1) || byDate(a, b));
+  else if (key === 'old') copy.sort((a, b) => byDate(b, a));
+  else copy.sort(byDate);
   return copy;
 }
 
