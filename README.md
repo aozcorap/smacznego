@@ -1,6 +1,6 @@
 # Smacznego
 
-Web-App (installierbar auf dem iPhone-Home-Bildschirm), um Rezepte aus Instagram zu katalogisieren. Gebaut mit Expo / React Native Web. Die Daten liegen im Browser des jeweiligen Geräts.
+Web-App (installierbar auf dem iPhone-Home-Bildschirm), um Rezepte aus Instagram zu katalogisieren. Gebaut mit Expo / React Native Web. Jede Person hat unter ihrem Namen einen eigenen Katalog in Supabase (ohne Anmeldung), der Browser dient als Zwischenspeicher.
 
 ## Lokal ausprobieren (Rechner)
 
@@ -20,7 +20,7 @@ Dann `http://localhost:8081` im Browser öffnen. Zum Entwickeln mit Live-Reload:
 
 Rechner und iPhone im selben WLAN. Auf dem iPhone in Safari `http://<IP-des-Rechners>:8081` öffnen, dann Teilen → „Zum Home-Bildschirm“.
 
-Achtung: Die Daten gehören zur Adresse. Wenn die App später unter einer anderen Adresse läuft, sind die Rezepte dort leer.
+Beim ersten Start fragt die App nach einem Namen (siehe „Katalog pro Name“).
 
 ## Veröffentlichen (GitHub Pages)
 
@@ -55,37 +55,52 @@ Der Kurzbefehl lädt die Instagram-Seite auf deinem iPhone und öffnet die App m
 6. **Text**: `https://aozcorap.github.io/smacznego/?url=` + Kurzbefehl-Eingabe + `#t=` + Base64-Text.
 7. **URLs öffnen**.
 
+## Katalog pro Name
+
+Beim ersten Start gibt jede Person einen Namen ein. „Neu anlegen“ meldet, wenn der Name vergeben ist. Auf einem zweiten Gerät nimmt man „Ich habe schon einen Namen“ und sieht dieselben Rezepte. Rezepte und eigene Kategorien liegen in Supabase (Projekt `oyvsbuynoyhawtzrutbs`, Tabellen `smacznego_users`, `smacznego_recipes`, `smacznego_categories`). Die Tabellen sind für den Web-Schlüssel gesperrt, Zugriff nur über die Funktionen `smacznego_*`, die den Namen kennen müssen.
+
+- Der Name ist kein Passwort: Wer ihn kennt, sieht und ändert den Katalog (so gewollt).
+- Der Browser speichert eine Kopie. Gespeichert wird erst lokal, dann im Netz. Fehlt das Netz, wird es beim nächsten Start nachgeholt. Abgleich beim Öffnen der Startseite.
+- Ändern zwei Geräte derselben Person dasselbe Rezept gleichzeitig, gilt der zuletzt gespeicherte Stand.
+- Rezepte aus der Zeit vor der Cloud werden beim ersten Anlegen eines Namens hochgeladen.
+- Kostenloses Supabase-Projekt: wird nach meinem Kenntnisstand pausiert, wenn lange niemand zugreift.
+
+## Kochmodus
+
+Auf der Rezeptseite „Jetzt kochen“: ein Schritt groß, „Zurück“ und „Nächster Schritt“, oben rechts Umschalter auf die Zutaten. Der Bildschirm bleibt an (Screen Wake Lock, nach meinem Kenntnisstand ab iOS 16.4). Auf dem iPhone noch nicht geprüft.
+
 ## Testliste
 
-1. Link einfügen, „Hinzufügen“: Felder werden gefüllt.
-2. Prüfen, anpassen, speichern.
-3. Suchen (ohne Rücksicht auf Umlaute und Groß-/Kleinschreibung), nach Kategorie, „Unter 30 Min.“ und Ernährungsform filtern, sortieren.
+1. Namen anlegen, Link einfügen, „Hinzufügen“: Felder werden gefüllt.
+2. Kategorie selbst wählen oder neu anlegen, speichern.
+3. Suchen, nach Kategorie, „Unter 30 Min.“ und Ernährungsform filtern, sortieren (Neueste/Schnellste/A–Z, zweiter Tipp dreht die Richtung).
 4. Favorit setzen, Filter „Favoriten“.
-5. Rezept öffnen, Zutaten abhaken, bearbeiten, löschen.
-6. App schließen und neu öffnen: Rezepte sind noch da.
+5. Rezept öffnen, Zutaten abhaken, „Jetzt kochen“, bearbeiten, löschen.
+6. Zweites Gerät oder Browser: „Ich habe schon einen Namen“, Rezepte sind da.
 
 ## Stand
 
 Funktioniert:
-- Startseite mit Suche, „Beliebt“-Tags, Filtern (Favoriten, Kategorien, Unter 30 Min., vegan/vegetarisch/Fleisch/Fisch) und Sortierung (Neueste, A–Z, Schnellste)
-- Link einfügen lädt Titel, Zutaten, Zubereitung, Bild, Kategorie, Tags und Zeiten automatisch
-- Anlegen, Bearbeiten, Löschen, Favoriten
-- Detailseite mit abhakbaren Zutaten und nummerierten Schritten
+- Startseite mit Suche (Titel, Zutaten, Schritte), Filtern (Favoriten, Kategorien, Unter 30 Min., vegan/vegetarisch/Fleisch/Fisch), Sortierung mit sichtbarer Richtung. Filter erscheinen nur, wenn sie Treffer ergeben.
+- Link einfügen lädt Titel, Zutaten, Zubereitung, Bild und Zeiten automatisch. Die Kategorie wählst du selbst, eigene Kategorien sind möglich. Hashtags werden nicht gespeichert.
+- Anlegen, Bearbeiten, Löschen, Favoriten, Kochmodus
+- Katalog pro Name mit Abgleich über mehrere Geräte
 - Text von Hand einfügen als Ausweg (Heuristik, erwartet Überschriften wie „Zutaten“ und „Zubereitung“/„Anleitung“)
-- Felder: Titel, Bild, Link, Kategorie, Portionen, Minuten, Zutaten, Schritte, Tags, Notizen
+- Felder: Titel, Bild, Link, Kategorie, Ernährung, Portionen, Minuten, Zutaten, Schritte, Notizen
 
-Geprüft: Typecheck, Web-Build, kompletter Ablauf in Chromium (Handy- und Desktop-Größe) lokal und auf der veröffentlichten Seite, echter Reel-Link über die Funktion.
-Nicht geprüft: echtes iPhone und Safari, Kurzbefehl.
+Geprüft: Typecheck, Web-Build, kompletter Ablauf in Chromium (Handy- und Desktop-Größe), Katalog mit echter Datenbank (anlegen, vergebener und unbekannter Name, zweites Gerät, Löschen), echter Reel-Link über die Funktion.
+Nicht geprüft: echtes iPhone und Safari (vor allem Bildschirm im Kochmodus), Kurzbefehl.
 
-## Grenzen der Web-Version
+## Grenzen
 
-- Daten liegen nur im Browser dieses Geräts. Kein Abgleich zwischen Geräten. Jede Person in der Familie hat ihren eigenen Katalog.
-- Speicherplatz ca. 5 MB. Bilder werden deshalb auf 720 px verkleinert.
-- Safari kann Daten von Webseiten löschen, die lange nicht geöffnet wurden. Für Apps auf dem Home-Bildschirm gilt das nach Apples Regeln nicht (nicht auf einem Gerät geprüft). Darum die App sofort zum Home-Bildschirm hinzufügen.
+- Speicherplatz im Browser ca. 5 MB. Bilder werden auf 720 px verkleinert.
+- Eigene Kategorien lassen sich noch nicht umbenennen oder löschen.
 - Kein Start ohne Internet (Offline-Modus nicht gebaut).
 - Kein „Teilen“-Button von Instagram: iPhone-Web-Apps können das nach meinem Kenntnisstand nicht. Caption bleibt Kopieren und Einfügen.
+- Instagram-Abfrage ist inoffiziell und kann blockiert werden; rechtlich eine Grauzone.
+- App Store: nicht umgesetzt. Eine Vorbereitung mit Capacitor liegt im Git-Commit `c7b05a4` (Branch `claude/festive-goodall-4hakvy`).
 
 ## Noch offen
 
 - Auf dem iPhone ausprobieren (Safari → Teilen → Zum Home-Bildschirm).
-- Optional: Kurzbefehl einrichten.
+- Optional: Kurzbefehl einrichten, App Store später.
