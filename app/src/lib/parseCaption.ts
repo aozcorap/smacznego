@@ -1,4 +1,5 @@
 import type { RecipeInput } from './recipes';
+import { stripHashtags } from './hashtags';
 
 // Heuristik für Instagram-Captions. Erkennt Abschnitte "Zutaten" und "Zubereitung"/"Anleitung".
 // Ist bewusst simpel: Das Ergebnis wird im Formular angezeigt und kann korrigiert werden.
@@ -13,7 +14,7 @@ function unflatten(text: string): string {
 }
 
 export function parseCaption(input: string): Partial<RecipeInput> {
-  const text = unflatten(input);
+  const text = stripHashtags(unflatten(input));
   const lines = text.split('\n').map((l) => l.trim());
   // Für die Überschriften-Erkennung Emoji/Sonderzeichen am Zeilenanfang ignorieren ("🧅 Zutaten").
   const bare = (l: string) => l.replace(/^[^\p{L}\d#]+/u, '');
@@ -37,12 +38,9 @@ export function parseCaption(input: string): Partial<RecipeInput> {
     steps = lines.slice(stepsHeader + 1).filter((l) => l && !isHashtagLine(l)).map(clean);
   }
 
-  const tags = Array.from(new Set((text.match(/#[\p{L}\d_]+/gu) ?? []).map((t) => t.slice(1))));
-
   return {
     title: title.replace(/^[^\p{L}\d]+/u, '').slice(0, 80),
     ingredients: ingredients.join('\n'),
     steps: steps.join('\n'),
-    tags: tags.join(', '),
   };
 }

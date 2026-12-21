@@ -1,4 +1,5 @@
 import type { Recipe, RecipeInput } from './types';
+import { onlyDiets, stripHashtags } from './hashtags';
 
 export type { Recipe, RecipeInput };
 
@@ -13,7 +14,16 @@ function load(): Stored {
     if (raw) {
       const parsed = JSON.parse(raw) as Stored;
       // Ältere Einträge ohne Kategorie ergänzen.
-      parsed.items = parsed.items.map((r) => ({ ...r, category: r.category ?? '', favorite: r.favorite ?? false }));
+      parsed.items = parsed.items.map((r) => ({
+        ...r,
+        category: r.category ?? '',
+        favorite: r.favorite ?? false,
+        // Hashtags aus älteren Einträgen entfernen
+        tags: onlyDiets(r.tags ?? ''),
+        ingredients: stripHashtags(r.ingredients ?? ''),
+        steps: stripHashtags(r.steps ?? ''),
+        notes: stripHashtags(r.notes ?? ''),
+      }));
       return parsed;
     }
   } catch {

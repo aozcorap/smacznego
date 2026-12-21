@@ -120,7 +120,7 @@ export default function Home() {
           <Icon name="search" size={22} color={colors.primary} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Gericht, Zutat oder Tag suchen"
+            placeholder="Gericht oder Zutat suchen"
             placeholderTextColor={colors.muted}
             value={query}
             onChangeText={setQuery}
