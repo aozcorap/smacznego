@@ -251,6 +251,13 @@ export default function RecipeForm() {
             </View>
           )}
 
+          <T style={[styles.label, { marginTop: 16 }]}>Ernährung</T>
+          <View style={styles.chipRow}>
+            {['vegan', 'vegetarisch', 'Fleisch', 'Fisch'].map((d) => (
+              <Chip key={d} label={d} active={form.tags === d} onPress={() => set('tags', form.tags === d ? '' : d)} />
+            ))}
+          </View>
+
           <View style={styles.row}>
             <View style={styles.half}>
               <T style={styles.label}>Portionen</T>
@@ -272,14 +279,7 @@ export default function RecipeForm() {
         </Card>
 
         <Card style={styles.card}>
-          <SectionTitle>Ordnung</SectionTitle>
-          <T style={styles.label}>Ernährung</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {['vegan', 'vegetarisch', 'Fleisch', 'Fisch'].map((d) => (
-              <Chip key={d} label={d} active={form.tags === d} onPress={() => set('tags', form.tags === d ? '' : d)} />
-            ))}
-          </View>
-          <T style={[styles.label, { marginTop: 16 }]}>Notizen</T>
+          <SectionTitle>Notizen</SectionTitle>
           <TextInput style={[styles.input, styles.multi]} multiline value={form.notes} onChangeText={(v) => set('notes', v)} />
         </Card>
 
