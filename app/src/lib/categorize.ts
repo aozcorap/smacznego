@@ -10,6 +10,20 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   Snack: '🥨', Dessert: '🍰', Gebäck: '🥐', Getränk: '🥤',
 };
 
+// Farbe je Kategorie: kräftig für Flächen (Platzhalter), weich für Schilder.
+export const CATEGORY_STYLE: Record<string, { strong: string; soft: string; ink: string }> = {
+  Frühstück: { strong: '#FFB321', soft: '#FFF1CC', ink: '#7A4E00' },
+  Hauptgericht: { strong: '#E5384F', soft: '#FFE3E7', ink: '#A51E32' },
+  Suppe: { strong: '#FF7A45', soft: '#FFE6D9', ink: '#9A3F10' },
+  Salat: { strong: '#2F9E6B', soft: '#DDF3E6', ink: '#1B6B47' },
+  Snack: { strong: '#8E5BD6', soft: '#EEE3FF', ink: '#5B2EA6' },
+  Dessert: { strong: '#E8559A', soft: '#FFE1F0', ink: '#A3195F' },
+  Gebäck: { strong: '#C98A4B', soft: '#F8E7D3', ink: '#7A4A1C' },
+  Getränk: { strong: '#2BA3C4', soft: '#D9F1F8', ink: '#0F647C' },
+};
+export const DEFAULT_STYLE = { strong: '#B9A9BD', soft: '#F1EAF3', ink: '#5C4B61' };
+export const styleOf = (category: string) => CATEGORY_STYLE[category] ?? DEFAULT_STYLE;
+
 const RULES: [string, RegExp][] = [
   ['Getränk', /smoothie|cocktail|limonade|drink|latte|\bshake\b|spritz|punsch|eistee/],
   ['Suppe', /suppe|eintopf|brühe|bouillon|chili con|\bcurry-suppe/],
@@ -58,3 +72,11 @@ export function cleanInstagramUrl(raw: string): string {
 }
 
 export const isInstagramUrl = (s: string) => /^https?:\/\/(www\.)?instagram\.com\//i.test(s.trim());
+
+// Zeit nur, wenn sie ausdrücklich als Gesamtzeit genannt ist (Zeiten einzelner Schritte zählen nicht).
+export function extractTimes(text: string): { minutes: number | null; servings: number | null } {
+  const t = text.toLocaleLowerCase('de');
+  const min = t.match(/(?:zubereitungszeit|gesamtzeit|kochzeit|dauer|zeit)\D{0,15}(\d{1,3})\s*(?:min\b|min\.|minuten)/);
+  const sv = t.match(/(\d{1,2})\s*(?:portionen|personen)/);
+  return { minutes: min ? parseInt(min[1], 10) : null, servings: sv ? parseInt(sv[1], 10) : null };
+}
