@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { listRecipes, toggleFavorite } from '../lib/recipes';
+import { listRecipes, syncAll, toggleFavorite } from '../lib/recipes';
+import { clearUser, getUser } from '../lib/cloud';
 import type { Recipe } from '../lib/types';
 import { cleanInstagramUrl, styleOf } from '../lib/categorize';
 import { readSharedTextFromHash } from '../lib/shared';
@@ -42,6 +43,7 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       setItems(listRecipes());
+      syncAll().then((ok) => ok && setItems(listRecipes()));
     }, []),
   );
 
@@ -93,6 +95,13 @@ export default function Home() {
     }
   };
 
+  const switchUser = () => {
+    if (window.confirm('Mit einem anderen Namen weitermachen? Deine Rezepte bleiben unter deinem Namen gespeichert.')) {
+      clearUser();
+      window.location.reload();
+    }
+  };
+
   const onFavorite = (id: number) => {
     toggleFavorite(id);
     setItems(listRecipes());
@@ -105,6 +114,9 @@ export default function Home() {
           <View style={styles.brandRow}>
             <Icon name="heart" size={20} color="#fff" />
             <T display style={styles.brand}>Smacznego</T>
+            <Pressable style={styles.userBtn} accessibilityLabel="Benutzer wechseln" onPress={switchUser}>
+              <T style={styles.userText}>{getUser()} · wechseln</T>
+            </Pressable>
           </View>
           <T display style={styles.headline}>Was kochen wir heute?</T>
           <T style={styles.heroSub}>
@@ -254,6 +266,8 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 32, borderBottomRightRadius: 32,
   } as object,
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  userBtn: { marginLeft: 'auto', paddingVertical: 4 },
+  userText: { color: '#fff', fontSize: 13, fontWeight: '700', opacity: 0.9 },
   brand: { color: '#fff', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
   headline: { color: '#fff', fontSize: 38, lineHeight: 42, fontWeight: '800', marginTop: 18, letterSpacing: -0.8 },
   heroSub: { color: 'rgba(255,255,255,0.92)', fontSize: 16, marginTop: 8, fontWeight: '500' },

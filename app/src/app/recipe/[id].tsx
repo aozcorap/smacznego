@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { deleteRecipe, getRecipe, toggleFavorite } from '../../lib/recipes';
+import { deleteRecipe, getRecipe, syncAll, toggleFavorite } from '../../lib/recipes';
 import type { Recipe } from '../../lib/types';
 import { confirmDelete } from '../../lib/dialog';
 import { CATEGORY_EMOJI, styleOf } from '../../lib/categorize';
@@ -23,6 +23,7 @@ export default function RecipeDetail() {
   useFocusEffect(
     useCallback(() => {
       setRecipe(getRecipe(recipeId));
+      if (!getRecipe(recipeId)) syncAll().then(() => setRecipe(getRecipe(recipeId))); // z. B. Link auf neuem Gerät
     }, [recipeId]),
   );
 

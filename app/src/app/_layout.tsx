@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import { Stack } from 'expo-router';
+import { Welcome } from '../components/Welcome';
+import { getUser } from '../lib/cloud';
 import { colors } from '../theme';
 
-// Jeder Bildschirm zeichnet seine eigene Kopfzeile.
+// Jeder Bildschirm zeichnet seine eigene Kopfzeile. Ohne Namen zuerst die Willkommensseite.
 export default function RootLayout() {
+  const [user, setUser] = useState<string | null>(getUser());
+  if (!user) return <Welcome onDone={() => setUser(getUser())} />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
       <Stack.Screen name="index" />
