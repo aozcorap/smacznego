@@ -5,7 +5,7 @@ import { listRecipes, toggleFavorite } from '../lib/recipes';
 import type { Recipe } from '../lib/types';
 import { cleanInstagramUrl, styleOf } from '../lib/categorize';
 import { readSharedTextFromHash } from '../lib/shared';
-import { DIETS, hasTag, matchesQuery, SORTS, SortKey, sortRecipes, topTags } from '../lib/search';
+import { DIETS, hasTag, matchesQuery, SORTS, SortKey, sortRecipes } from '../lib/search';
 import { RecipeCard } from '../components/RecipeCard';
 import { Icon } from '../components/Icon';
 import { T } from '../components/T';
@@ -45,23 +45,32 @@ export default function Home() {
     }, []),
   );
 
-  const categories = useMemo(() => Array.from(new Set(items.map((r) => r.category).filter(Boolean))), [items]);
-  const diets = useMemo(() => DIETS.filter((d) => items.some((r) => hasTag(r, d))), [items]);
-  const tags = useMemo(() => topTags(items), [items]);
+  type F = { category: string; diet: string; quick: boolean; favs: boolean };
+  const passes = (r: Recipe, f: F) =>
+    matchesQuery(r, query) &&
+    (!f.category || r.category === f.category) &&
+    (!f.diet || hasTag(r, f.diet)) &&
+    (!f.quick || (r.minutes != null && r.minutes <= 30)) &&
+    (!f.favs || r.favorite);
+  const cur: F = { category, diet, quick, favs };
+
+  // Ein Filter wird nur angeboten, wenn er mit Suche und den anderen Filtern mindestens ein Rezept ergibt.
+  const available = useMemo(() => {
+    const has = (o: Partial<F>) => items.some((r) => passes(r, { ...cur, ...o }));
+    return {
+      categories: Array.from(new Set(items.map((r) => r.category).filter(Boolean))).filter(
+        (c) => c === category || has({ category: c }),
+      ),
+      diets: DIETS.filter((d) => d === diet || has({ diet: d })),
+      quick: quick || has({ quick: true }),
+      favs: favs || has({ favs: true }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items, query, category, diet, quick, favs]);
 
   const filtered = useMemo(
-    () =>
-      sortRecipes(
-        items.filter(
-          (r) =>
-            matchesQuery(r, query) &&
-            (!category || r.category === category) &&
-            (!diet || hasTag(r, diet)) &&
-            (!quick || (r.minutes != null && r.minutes <= 30)) &&
-            (!favs || r.favorite),
-        ),
-        sort,
-      ),
+    () => sortRecipes(items.filter((r) => passes(r, cur)), sort),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [items, query, category, diet, quick, favs, sort],
   );
 
@@ -126,17 +135,6 @@ export default function Home() {
           ) : null}
         </View>
 
-        {!query && tags.length > 0 ? (
-          <View style={styles.tagRow}>
-            <T style={styles.tagLabel}>Beliebt</T>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {tags.map((t) => (
-                <Chip key={t} label={`#${t}`} onPress={() => setQuery(t)} />
-              ))}
-            </ScrollView>
-          </View>
-        ) : null}
-
         <View style={styles.addCard}>
           <T display style={styles.addTitle}>Rezept aus Instagram hinzufügen</T>
           <View style={styles.addRow}>
@@ -164,14 +162,14 @@ export default function Home() {
           <View style={styles.filters}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               <Chip label="Alle" active={!category && !favs} onPress={() => { setCategory(''); setFavs(false); }} />
-              <Chip label="Favoriten" icon="heart" active={favs} onPress={() => setFavs(!favs)} />
-              {categories.map((c) => (
+              {available.favs && <Chip label="Favoriten" icon="heart" active={favs} onPress={() => setFavs(!favs)} />}
+              {available.categories.map((c) => (
                 <Chip key={c} label={c} dot={styleOf(c).strong} active={category === c} onPress={() => setCategory(category === c ? '' : c)} />
               ))}
             </ScrollView>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              <Chip label="Unter 30 Min." icon="clock" active={quick} onPress={() => setQuick(!quick)} />
-              {diets.map((d) => (
+              {available.quick && <Chip label="Unter 30 Min." icon="clock" active={quick} onPress={() => setQuick(!quick)} />}
+              {available.diets.map((d) => (
                 <Chip key={d} label={d} active={diet === d} onPress={() => setDiet(diet === d ? '' : d)} />
               ))}
             </ScrollView>
@@ -256,8 +254,6 @@ const styles = StyleSheet.create({
   },
   searchInput: { flex: 1, ...inputBase, fontSize: 17, height: 60, outlineStyle: 'none' } as object,
   clear: { padding: 6 },
-  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  tagLabel: { fontSize: 13, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.8 },
   addCard: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 18, gap: 12, ...shadowSm },
   addTitle: { fontSize: 18, fontWeight: '700' },
   addRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
