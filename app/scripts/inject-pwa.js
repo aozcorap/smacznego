@@ -3,17 +3,19 @@
 const fs = require('fs');
 const path = require('path');
 
-const file = 'dist/index.html';
-const base = (JSON.parse(fs.readFileSync('app.json', 'utf8')).expo.experiments?.baseUrl ?? '').replace(/\/$/, '');
+const out = process.env.OUT_DIR || 'dist';
+const file = `${out}/index.html`;
+// Für die iPhone-App (NATIVE_BUILD) liegt die Seite im Hauptverzeichnis.
+const base = process.env.NATIVE_BUILD || process.env.OUT_DIR ? '' : (JSON.parse(fs.readFileSync('app.json', 'utf8')).expo.experiments?.baseUrl ?? '').replace(/\/$/, '');
 
 // Schriften aus node_modules nach dist/fonts kopieren (nur der lateinische Teil, enthält Umlaute und ß)
 const fonts = [
   ['@fontsource-variable/bricolage-grotesque', 'bricolage-grotesque-latin-wght-normal.woff2', 'Bricolage Grotesque', '200 800'],
   ['@fontsource-variable/figtree', 'figtree-latin-wght-normal.woff2', 'Figtree', '300 900'],
 ];
-fs.mkdirSync('dist/fonts', { recursive: true });
+fs.mkdirSync(`${out}/fonts`, { recursive: true });
 const faces = fonts.map(([pkg, name, family, weight]) => {
-  fs.copyFileSync(path.join('node_modules', pkg, 'files', name), path.join('dist/fonts', name));
+  fs.copyFileSync(path.join('node_modules', pkg, 'files', name), path.join(`${out}/fonts`, name));
   return `@font-face{font-family:'${family}';src:url(${base}/fonts/${name}) format('woff2');font-weight:${weight};font-style:normal;font-display:swap}`;
 });
 const preloads = fonts
@@ -38,5 +40,5 @@ html = html
 if (!html.includes('rel="manifest"')) html = html.replace('</head>', `${tags}  </head>`);
 
 fs.writeFileSync(file, html);
-fs.writeFileSync('dist/404.html', html);
+fs.writeFileSync(`${out}/404.html`, html);
 console.log('PWA-Tags und Schriften eingefügt in', file);

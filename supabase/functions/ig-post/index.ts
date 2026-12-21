@@ -2,7 +2,7 @@
 // Inoffiziell: Instagram kann Abfragen von Servern jederzeit blockieren.
 import { extractMeta, parseAllowedUrl } from './parse.ts';
 
-const ALLOWED_ORIGINS = ['https://aozcorap.github.io', 'http://localhost:8081', 'http://localhost:8082'];
+const ALLOWED_ORIGINS = ['https://aozcorap.github.io', 'capacitor://localhost', 'http://localhost:8081', 'http://localhost:8082'];
 const UA =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const MAX_IMAGE_BYTES = 1_500_000;
