@@ -34,6 +34,7 @@ export default function RecipeForm() {
   const [minutesText, setMinutesText] = useState(() => (form.minutes ? String(form.minutes) : ''));
   const [caption, setCaption] = useState('');
   const [suggested, setSuggested] = useState(false);
+  const [focused, setFocused] = useState<'ingredients' | 'steps' | null>(null);
   const [pending, setPending] = useState<{ text: string; imageDataUrl?: string } | null>(null);
   const [categoryList, setCategoryList] = useState<string[]>(() => allCategories());
   const [newCat, setNewCat] = useState<string | null>(null);
@@ -273,14 +274,15 @@ export default function RecipeForm() {
         <Card style={styles.card}>
           <SectionTitle>Zutaten und Schritte</SectionTitle>
           <T style={styles.label}>Zutaten (eine pro Zeile)</T>
-          <TextInput style={[styles.input, styles.multi]} multiline value={form.ingredients} onChangeText={(v) => set('ingredients', v)} />
+          <TextInput
+            style={[styles.input, styles.multi, focused === 'ingredients' && styles.multiBig]} multiline value={form.ingredients}
+            onChangeText={(v) => set('ingredients', v)} onFocus={() => setFocused('ingredients')} onBlur={() => setFocused(null)}
+          />
           <T style={[styles.label, { marginTop: 16 }]}>Zubereitung (ein Schritt pro Zeile)</T>
-          <TextInput style={[styles.input, styles.multi]} multiline value={form.steps} onChangeText={(v) => set('steps', v)} />
-        </Card>
-
-        <Card style={styles.card}>
-          <SectionTitle>Notizen</SectionTitle>
-          <TextInput style={[styles.input, styles.multi]} multiline value={form.notes} onChangeText={(v) => set('notes', v)} />
+          <TextInput
+            style={[styles.input, styles.multi, focused === 'steps' && styles.multiBig]} multiline value={form.steps}
+            onChangeText={(v) => set('steps', v)} onFocus={() => setFocused('steps')} onBlur={() => setFocused(null)}
+          />
         </Card>
 
         <Card style={styles.card}>
@@ -312,7 +314,8 @@ const styles = StyleSheet.create({
     ...inputBase, borderWidth: 1.5, borderColor: colors.line, borderRadius: radius.md,
     paddingHorizontal: 14, paddingVertical: 12, backgroundColor: colors.bg,
   },
-  multi: { minHeight: 110, textAlignVertical: 'top' },
+  multi: { minHeight: 140, textAlignVertical: 'top' },
+  multiBig: { minHeight: 420 }, // beim Tippen groß, damit man den ganzen Text sieht
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   row: { flexDirection: 'row', gap: 12, marginTop: 16 },
   half: { flex: 1 },
