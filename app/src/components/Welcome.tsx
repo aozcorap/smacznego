@@ -18,6 +18,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [focus, setFocus] = useState(false);
 
   const run = async (fn: (n: string) => Promise<LoginResult>) => {
     setBusy(true);
@@ -37,8 +38,9 @@ export function Welcome({ onDone }: { onDone: () => void }) {
           Wie heißt du? Unter diesem Namen liegt dein Rezeptkatalog. Auf einem anderen Gerät gibst du denselben Namen ein und siehst dieselben Rezepte.
         </T>
         <Card style={{ gap: 12 }}>
+          <T style={styles.label}>Dein Name</T>
           <TextInput
-            style={styles.input} value={name} onChangeText={setName} placeholder="Dein Name" placeholderTextColor={colors.muted}
+            style={[styles.input, focus && styles.inputFocus]} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)} value={name} onChangeText={setName} placeholder="z. B. Ahmet" placeholderTextColor={colors.muted}
             autoCapitalize="none" autoCorrect={false} maxLength={30} accessibilityLabel="Name"
             onSubmitEditing={() => name.trim() && run(createUser)}
           />
@@ -56,6 +58,11 @@ const styles = StyleSheet.create({
   logo: { width: 64, height: 64, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 30, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5 },
   text: { fontSize: 16, lineHeight: 23, color: colors.muted },
-  input: { ...inputBase, fontSize: 18 },
+  label: { fontSize: 14, fontWeight: '800', color: colors.ink },
+  input: {
+    ...inputBase, fontSize: 20, minHeight: 58, paddingHorizontal: 16, borderRadius: 14,
+    borderWidth: 2, borderColor: '#B9A3AA', backgroundColor: '#fff',
+  },
+  inputFocus: { borderColor: colors.primary, outlineStyle: 'none' } as object,
   error: { color: colors.primaryDark, fontWeight: '700' },
 });
