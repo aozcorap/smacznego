@@ -10,6 +10,7 @@ import { goBack } from '../../lib/nav';
 import { Button, Card, IconButton, Page, Pill, SectionTitle } from '../../components/ui';
 import { Icon } from '../../components/Icon';
 import { T } from '../../components/T';
+import { CookMode } from '../../components/CookMode';
 import { colors, radius, shadow } from '../../theme';
 
 export default function RecipeDetail() {
@@ -17,6 +18,7 @@ export default function RecipeDetail() {
   const recipeId = Number(id);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [done, setDone] = useState<Record<number, boolean>>({});
+  const [cooking, setCooking] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -78,6 +80,11 @@ export default function RecipeDetail() {
             {recipe.minutes ? <Pill label={`${recipe.minutes} Min.`} bg={colors.primarySoft} fg={colors.primaryDark} icon="clock" /> : null}
             {recipe.servings ? <Pill label={`${recipe.servings} Portionen`} bg={colors.primarySoft} fg={colors.primaryDark} icon="people" /> : null}
           </View>
+          {steps.length > 0 && (
+            <View style={{ marginTop: 16 }}>
+              <Button title="Jetzt kochen" icon="play" onPress={() => setCooking(true)} />
+            </View>
+          )}
           {recipe.sourceUrl ? (
             <View style={{ marginTop: 16 }}>
               <Button title="Zum Instagram-Post" icon="open" variant="secondary" onPress={() => Linking.openURL(recipe.sourceUrl)} />
@@ -127,6 +134,7 @@ export default function RecipeDetail() {
           </View>
         </View>
       </ScrollView>
+      {cooking && <CookMode title={recipe.title} steps={steps} ingredients={ingredients} onClose={() => setCooking(false)} />}
     </Page>
   );
 }
