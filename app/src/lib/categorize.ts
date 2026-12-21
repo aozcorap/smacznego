@@ -22,7 +22,21 @@ export const CATEGORY_STYLE: Record<string, { strong: string; soft: string; ink:
   Getränk: { strong: '#2BA3C4', soft: '#D9F1F8', ink: '#0F647C' },
 };
 export const DEFAULT_STYLE = { strong: '#B9A9BD', soft: '#F1EAF3', ink: '#5C4B61' };
-export const styleOf = (category: string) => CATEGORY_STYLE[category] ?? DEFAULT_STYLE;
+// Eigene Kategorien bekommen eine feste Farbe aus dem Namen.
+const EXTRA_STYLES = [
+  { strong: '#3F7CE0', soft: '#DEEBFF', ink: '#1E4A99' },
+  { strong: '#D6A100', soft: '#FFF4C7', ink: '#6E5400' },
+  { strong: '#1FA58C', soft: '#D8F5EE', ink: '#0F6B5A' },
+  { strong: '#C2437A', soft: '#FFE0EE', ink: '#7D1E4C' },
+  { strong: '#6E7BD8', soft: '#E4E7FF', ink: '#323E96' },
+];
+export const styleOf = (category: string) => {
+  if (!category) return DEFAULT_STYLE;
+  if (CATEGORY_STYLE[category]) return CATEGORY_STYLE[category];
+  let h = 0;
+  for (const ch of category) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return EXTRA_STYLES[h % EXTRA_STYLES.length];
+};
 
 const RULES: [string, RegExp][] = [
   ['Getränk', /smoothie|cocktail|limonade|drink|latte|\bshake\b|spritz|punsch|eistee/],

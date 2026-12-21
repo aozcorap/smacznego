@@ -5,7 +5,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { getRecipe, insertRecipe, updateRecipe } from '../../lib/recipes';
 import type { RecipeInput } from '../../lib/types';
 import { parseCaption } from '../../lib/parseCaption';
-import { categorize, CATEGORIES, CATEGORY_EMOJI, cleanInstagramUrl, extractTimes, styleOf } from '../../lib/categorize';
+import { categorize, CATEGORY_EMOJI, cleanInstagramUrl, extractTimes, styleOf } from '../../lib/categorize';
+import { addCategory, allCategories } from '../../lib/categories';
 import { persistImage } from '../../lib/images';
 import { cleanInstagramText } from '../../lib/shared';
 import { fetchInstagramPost, instagramFetchEnabled } from '../../lib/instagram';
@@ -33,10 +34,20 @@ export default function RecipeForm() {
   const [minutesText, setMinutesText] = useState(() => (form.minutes ? String(form.minutes) : ''));
   const [caption, setCaption] = useState('');
   const [suggested, setSuggested] = useState(false);
+  const [categoryList, setCategoryList] = useState<string[]>(() => allCategories());
+  const [newCat, setNewCat] = useState<string | null>(null);
   const [load, setLoad] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; message?: string }>({ state: 'idle' });
 
   const set = <K extends keyof RecipeInput>(key: K, value: RecipeInput[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
+
+  const saveCategory = () => {
+    const name = addCategory(newCat ?? '');
+    if (!name) return;
+    setCategoryList(allCategories());
+    set('category', name);
+    setNewCat(null);
+  };
 
   const applyCaption = (raw: string) => {
     const p = parseCaption(raw);
@@ -45,12 +56,12 @@ export default function RecipeForm() {
     const s = categorize({ title: p.title ?? '', ingredients, steps, text: raw });
     const times = extractTimes(raw);
     setForm((f) => {
-            return {
+      return {
         ...f,
         title: p.title || f.title,
         ingredients: ingredients || f.ingredients,
         steps: steps || f.steps,
-        category: s.category || f.category,
+        category: f.category, // Kategorie wählst du selbst
         tags: s.diet || f.tags,
       };
     });
@@ -174,7 +185,7 @@ export default function RecipeForm() {
             <View style={{ marginTop: 10 }}>
               <Button title="Text auswerten" variant="secondary" onPress={() => applyCaption(caption)} disabled={!caption.trim()} />
             </View>
-            {suggested && <T style={styles.ok}>Vorschlag eingetragen. Unten prüfen und anpassen.</T>}
+            {suggested && <T style={styles.ok}>Text ausgewertet. Unten prüfen und die Kategorie wählen.</T>}
           </Card>
         )}
 
@@ -185,13 +196,24 @@ export default function RecipeForm() {
 
           <T style={[styles.label, { marginTop: 16 }]}>Kategorie</T>
           <View style={styles.chipRow}>
-            {CATEGORIES.map((c) => (
+            {allCategories([form.category, ...categoryList]).map((c) => (
               <Chip
-                key={c} label={`${CATEGORY_EMOJI[c]} ${c}`} dot={styleOf(c).strong} active={form.category === c}
+                key={c} label={`${CATEGORY_EMOJI[c] ?? '🍽️'} ${c}`} dot={styleOf(c).strong} active={form.category === c}
                 onPress={() => set('category', form.category === c ? '' : c)}
               />
             ))}
+            {newCat === null ? <Chip label="+ Neue Kategorie" onPress={() => setNewCat('')} /> : null}
           </View>
+          {newCat !== null && (
+            <View style={styles.row}>
+              <TextInput
+                style={[styles.input, { flex: 1 }]} value={newCat} onChangeText={setNewCat} autoFocus maxLength={30}
+                placeholder="Name der Kategorie" placeholderTextColor={colors.muted}
+                onSubmitEditing={() => newCat.trim() && saveCategory()}
+              />
+              <Button title="Anlegen" onPress={saveCategory} disabled={!newCat.trim()} />
+            </View>
+          )}
 
           <View style={styles.row}>
             <View style={styles.half}>
