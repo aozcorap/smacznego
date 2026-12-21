@@ -45,14 +45,13 @@ export default function RecipeForm() {
     const s = categorize({ title: p.title ?? '', ingredients, steps, text: raw });
     const times = extractTimes(raw);
     setForm((f) => {
-      const tags = Array.from(new Set([...(p.tags ? p.tags.split(', ') : []), ...(s.diet ? [s.diet] : [])]));
-      return {
+            return {
         ...f,
         title: p.title || f.title,
         ingredients: ingredients || f.ingredients,
         steps: steps || f.steps,
         category: s.category || f.category,
-        tags: tags.length ? tags.join(', ') : f.tags,
+        tags: s.diet || f.tags,
       };
     });
     if (times.minutes) setMinutesText((m) => m || String(times.minutes));
@@ -216,8 +215,12 @@ export default function RecipeForm() {
 
         <Card style={styles.card}>
           <SectionTitle>Ordnung</SectionTitle>
-          <T style={styles.label}>Tags (mit Komma getrennt)</T>
-          <TextInput style={styles.input} value={form.tags} onChangeText={(v) => set('tags', v)} autoCapitalize="none" />
+          <T style={styles.label}>Ernährung</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {['vegan', 'vegetarisch', 'Fleisch', 'Fisch'].map((d) => (
+              <Chip key={d} label={d} active={form.tags === d} onPress={() => set('tags', form.tags === d ? '' : d)} />
+            ))}
+          </View>
           <T style={[styles.label, { marginTop: 16 }]}>Notizen</T>
           <TextInput style={[styles.input, styles.multi]} multiline value={form.notes} onChangeText={(v) => set('notes', v)} />
         </Card>

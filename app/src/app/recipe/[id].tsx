@@ -74,14 +74,10 @@ export default function RecipeDetail() {
           <T display style={styles.title}>{recipe.title}</T>
           <View style={styles.pills}>
             {recipe.category ? <Pill label={recipe.category} bg={st.soft} fg={st.ink} /> : null}
+            {tags.map((t) => <Pill key={t} label={t} bg={colors.primarySoft} fg={colors.primaryDark} />)}
             {recipe.minutes ? <Pill label={`${recipe.minutes} Min.`} bg={colors.primarySoft} fg={colors.primaryDark} icon="clock" /> : null}
             {recipe.servings ? <Pill label={`${recipe.servings} Portionen`} bg={colors.primarySoft} fg={colors.primaryDark} icon="people" /> : null}
           </View>
-          {tags.length > 0 && (
-            <View style={styles.tags}>
-              {tags.map((t) => <T key={t} style={styles.tag}>#{t}</T>)}
-            </View>
-          )}
           {recipe.sourceUrl ? (
             <View style={{ marginTop: 16 }}>
               <Button title="Zum Instagram-Post" icon="open" variant="secondary" onPress={() => Linking.openURL(recipe.sourceUrl)} />
@@ -151,8 +147,6 @@ const styles = StyleSheet.create({
   head: { paddingHorizontal: 16, paddingTop: 22 },
   title: { fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -0.6 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 },
-  tag: { fontSize: 14, fontWeight: '700', color: colors.primary },
   section: { marginHorizontal: 16, marginTop: 18 },
   ingredient: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 9 },
   box: {
