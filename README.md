@@ -24,14 +24,11 @@ Achtung: Die Daten gehören zur Adresse. Wenn die App später unter einer andere
 
 ## Veröffentlichen (GitHub Pages)
 
-Adresse nach dem Einrichten: `https://aozcorap.github.io/smacznego/`
+Adresse: `https://aozcorap.github.io/smacznego/`
 
-Einmalig einrichten:
-1. Branch `claude/festive-goodall-4hakvy` nach `main` mergen (der Workflow läuft nur auf `main`).
-2. Im Repo: Settings → Pages → Source: **GitHub Actions**.
-3. Tab Actions → „Deploy to GitHub Pages“ → Run workflow (oder einen neuen Push auf `main` abwarten).
+Jeder Push auf `main`, der `app/` ändert, baut und veröffentlicht die App neu (Workflow „Deploy to GitHub Pages“, Pages-Quelle: GitHub Actions). Per Hand: Actions → Workflow → Run workflow. Schlägt ein Lauf fehl, den Workflow neu starten statt „Re-run failed jobs“ (das erzeugt ein doppeltes Paket und der Deploy scheitert erneut). Browser halten die Seite bis zu 10 Minuten im Zwischenspeicher.
 
-Danach baut und veröffentlicht jeder Push auf `main`, der `app/` ändert, die App neu. Das Repo ist öffentlich, damit ist auch der Code öffentlich. Rezepte sind es nicht: Sie liegen nur im Browser des jeweiligen Geräts.
+Das Repo ist öffentlich, damit ist auch der Code öffentlich. Rezepte sind es nicht: Sie liegen nur im Browser des jeweiligen Geräts.
 
 ## Link einfügen, Rest macht die App
 
@@ -60,23 +57,25 @@ Der Kurzbefehl lädt die Instagram-Seite auf deinem iPhone und öffnet die App m
 
 ## Testliste
 
-1. Link einfügen, „Hinzufügen“.
-2. Text des Posts einfügen: Felder und Kategorie werden gefüllt.
-3. Prüfen, anpassen, speichern.
-4. In der Liste nach Kategorie filtern und suchen.
-5. Rezept öffnen, bearbeiten, löschen.
+1. Link einfügen, „Hinzufügen“: Felder werden gefüllt.
+2. Prüfen, anpassen, speichern.
+3. Suchen (ohne Rücksicht auf Umlaute und Groß-/Kleinschreibung), nach Kategorie, „Unter 30 Min.“ und Ernährungsform filtern, sortieren.
+4. Favorit setzen, Filter „Favoriten“.
+5. Rezept öffnen, Zutaten abhaken, bearbeiten, löschen.
 6. App schließen und neu öffnen: Rezepte sind noch da.
 
 ## Stand
 
 Funktioniert:
-- Rezeptliste mit Suche (Titel, Zutat, Tag)
-- Anlegen, Bearbeiten, Löschen
-- Text einfügen füllt Titel, Zutaten, Zubereitung, Kategorie und Tags (Heuristik, erwartet die Überschriften „Zutaten“ und „Zubereitung“/„Anleitung“)
-- Felder: Titel, Bild, Link, Portionen, Minuten, Zutaten, Schritte, Tags, Notizen
+- Startseite mit Suche, „Beliebt“-Tags, Filtern (Favoriten, Kategorien, Unter 30 Min., vegan/vegetarisch/Fleisch/Fisch) und Sortierung (Neueste, A–Z, Schnellste)
+- Link einfügen lädt Titel, Zutaten, Zubereitung, Bild, Kategorie, Tags und Zeiten automatisch
+- Anlegen, Bearbeiten, Löschen, Favoriten
+- Detailseite mit abhakbaren Zutaten und nummerierten Schritten
+- Text von Hand einfügen als Ausweg (Heuristik, erwartet Überschriften wie „Zutaten“ und „Zubereitung“/„Anleitung“)
+- Felder: Titel, Bild, Link, Kategorie, Portionen, Minuten, Zutaten, Schritte, Tags, Notizen
 
-Geprüft: Typecheck, Web-Build, kompletter Ablauf im Browser (Chromium mit iPhone-Emulation: anlegen, Caption, Bild, Suche, Bearbeiten, Neuladen, Löschen), Kategorisierung.
-Nicht geprüft: echtes iPhone und Safari.
+Geprüft: Typecheck, Web-Build, kompletter Ablauf in Chromium (Handy- und Desktop-Größe) lokal und auf der veröffentlichten Seite, echter Reel-Link über die Funktion.
+Nicht geprüft: echtes iPhone und Safari, Kurzbefehl.
 
 ## Grenzen der Web-Version
 
@@ -85,9 +84,8 @@ Nicht geprüft: echtes iPhone und Safari.
 - Safari kann Daten von Webseiten löschen, die lange nicht geöffnet wurden. Für Apps auf dem Home-Bildschirm gilt das nach Apples Regeln nicht (nicht auf einem Gerät geprüft). Darum die App sofort zum Home-Bildschirm hinzufügen.
 - Kein Start ohne Internet (Offline-Modus nicht gebaut).
 - Kein „Teilen“-Button von Instagram: iPhone-Web-Apps können das nach meinem Kenntnisstand nicht. Caption bleibt Kopieren und Einfügen.
-- Das App-Icon ist noch das Standard-Icon von Expo.
 
 ## Noch offen
 
-- Pages einschalten und den ersten Deploy auslösen (siehe oben). Der Workflow ist noch nie gelaufen.
-- Eigenes Icon.
+- Auf dem iPhone ausprobieren (Safari → Teilen → Zum Home-Bildschirm).
+- Optional: Kurzbefehl einrichten.
