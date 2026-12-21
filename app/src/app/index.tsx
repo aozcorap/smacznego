@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimens
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { listRecipes, syncAll, toggleFavorite } from '../lib/recipes';
 import { clearUser, getUser } from '../lib/cloud';
+import { reloadLatest } from '../lib/reload';
 import type { Recipe } from '../lib/types';
 import { cleanInstagramUrl, styleOf } from '../lib/categorize';
 import { readSharedTextFromHash } from '../lib/shared';
@@ -116,6 +117,9 @@ export default function Home() {
             <T display style={styles.brand}>Smacznego</T>
             <Pressable style={styles.userBtn} accessibilityLabel="Benutzer wechseln" onPress={switchUser}>
               <T style={styles.userText}>{getUser()} · wechseln</T>
+            </Pressable>
+            <Pressable style={styles.reloadBtn} accessibilityLabel="Neueste Version laden" onPress={reloadLatest}>
+              <Icon name="refresh" size={20} color="#fff" />
             </Pressable>
           </View>
           <T display style={styles.headline}>Was kochen wir heute?</T>
@@ -267,6 +271,7 @@ const styles = StyleSheet.create({
   } as object,
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   userBtn: { marginLeft: 'auto', paddingVertical: 4 },
+  reloadBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.22)', alignItems: 'center', justifyContent: 'center' },
   userText: { color: '#fff', fontSize: 13, fontWeight: '700', opacity: 0.9 },
   brand: { color: '#fff', fontSize: 18, fontWeight: '700', letterSpacing: 0.2 },
   headline: { color: '#fff', fontSize: 38, lineHeight: 42, fontWeight: '800', marginTop: 18, letterSpacing: -0.8 },

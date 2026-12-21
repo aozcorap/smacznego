@@ -38,5 +38,7 @@ html = html
 if (!html.includes('rel="manifest"')) html = html.replace('</head>', `${tags}  </head>`);
 
 fs.writeFileSync(file, html);
+// Kennung dieser Version: die App fragt sie ab und zeigt „Neue Version verfügbar“, wenn sie von ihrer eigenen abweicht.
+fs.writeFileSync('dist/version.json', JSON.stringify({ id: process.env.EXPO_PUBLIC_BUILD_ID || 'dev' }));
 fs.writeFileSync('dist/404.html', html);
 console.log('PWA-Tags und Schriften eingefügt in', file);
