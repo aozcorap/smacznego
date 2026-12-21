@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E5384F"/><stop offset="0.55" stop-color="#FF6B4A"/><stop offset="1" stop-color="#FFA630"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.3" cy="0.25" r="0.8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#shine)"/>
+  <!-- Schatten -->
+  <ellipse cx="512" cy="930" rx="250" ry="30" fill="#2A1A2E" opacity=".22"/>
+  <!-- Körper: dicker Bauch -->
+  <path d="M512 470 C300 470 215 640 235 790 C250 900 370 940 512 940 C654 940 774 900 789 790 C809 640 724 470 512 470Z" fill="#FFFFFF"/>
+  <!-- Knöpfe -->
+  <circle cx="512" cy="640" r="20" fill="#E5384F"/><circle cx="512" cy="715" r="20" fill="#E5384F"/><circle cx="512" cy="790" r="20" fill="#E5384F"/>
+  <!-- Schürzenband -->
+  <path d="M290 810 Q512 880 734 810" stroke="#F3E3E6" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <!-- Arme -->
+  <ellipse cx="258" cy="660" rx="48" ry="82" fill="#FFFFFF" transform="rotate(18 258 660)"/>
+  <ellipse cx="766" cy="660" rx="48" ry="82" fill="#FFFFFF" transform="rotate(-18 766 660)"/>
+  <circle cx="232" cy="738" r="40" fill="#FFD7B8"/><circle cx="792" cy="738" r="40" fill="#FFD7B8"/>
+  <!-- Kopf -->
+  <circle cx="512" cy="410" r="170" fill="#FFD7B8"/>
+  <!-- Kochmütze -->
+  <circle cx="395" cy="225" r="95" fill="#fff"/><circle cx="512" cy="190" r="115" fill="#fff"/><circle cx="630" cy="225" r="95" fill="#fff"/>
+  <rect x="372" y="240" width="280" height="105" rx="26" fill="#fff"/>
+  <rect x="372" y="318" width="280" height="22" fill="#F3E3E6"/>
+  <!-- Gesicht -->
+  <circle cx="450" cy="405" r="17" fill="#2A1A2E"/><circle cx="574" cy="405" r="17" fill="#2A1A2E"/>
+  <circle cx="456" cy="399" r="5" fill="#fff"/><circle cx="580" cy="399" r="5" fill="#fff"/>
+  <ellipse cx="405" cy="450" rx="30" ry="20" fill="#FF8FA0" opacity=".75"/><ellipse cx="619" cy="450" rx="30" ry="20" fill="#FF8FA0" opacity=".75"/>
+  <circle cx="512" cy="440" r="26" fill="#FFB38A"/>
+  <!-- Schnurrbart -->
+  <path d="M512 470 C470 440 400 455 385 495 C440 500 480 495 512 480 C544 495 584 500 639 495 C624 455 554 440 512 470Z" fill="#6B3E26"/>
+  <path d="M470 520 Q512 548 554 520" stroke="#A3302F" stroke-width="12" fill="none" stroke-linecap="round"/>
+</svg>
