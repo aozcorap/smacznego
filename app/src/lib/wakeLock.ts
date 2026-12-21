@@ -1,21 +1,11 @@
-import { Capacitor } from '@capacitor/core';
-import { KeepAwake } from '@capacitor-community/keep-awake';
-
 // Hält den Bildschirm wach (Screen Wake Lock API, Safari ab iOS 16.4 nach meinem Kenntnisstand).
 // Geht die Seite in den Hintergrund, gibt der Browser die Sperre frei; beim Zurückkehren wird sie neu angefordert.
 type Sentinel = { release: () => Promise<void> };
 
-export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
-
-export const wakeLockSupported = (): boolean => isNativeApp() || typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+export const wakeLockSupported = (): boolean => typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 
 // Gibt eine Funktion zum Freigeben zurück. `onState` meldet, ob die Sperre gerade aktiv ist.
 export function keepAwake(onState: (active: boolean) => void): () => void {
-  if (isNativeApp()) {
-    // In der iPhone-App übernimmt das iOS selbst (zuverlässiger als die Browser-Funktion).
-    KeepAwake.keepAwake().then(() => onState(true), () => onState(false));
-    return () => { KeepAwake.allowSleep().catch(() => {}); };
-  }
   if (!wakeLockSupported()) {
     onState(false);
     return () => {};

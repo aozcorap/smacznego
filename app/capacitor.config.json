@@ -1,7 +1,0 @@
-{
-  "appId": "de.ozcorapci.smacznego",
-  "appName": "Smacznego",
-  "webDir": "www",
-  "backgroundColor": "#FFF7F4",
-  "ios": { "contentInset": "never" }
-}

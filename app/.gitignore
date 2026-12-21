@@ -39,8 +39,3 @@ yarn-error.*
 # generated native folders
 /ios
 /android
-
-# iPhone-App (entsteht auf dem Mac)
-ios/
-www/
-build/
